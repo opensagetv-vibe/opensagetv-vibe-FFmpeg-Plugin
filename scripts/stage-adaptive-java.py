@@ -21,7 +21,7 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
  assert not any(p.startswith('sage/') for p in z.namelist())
 package=io.BytesIO()
 with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:z.writestr('SageTVFFmpegPlugin.jar',data)
-payload=package.getvalue();version='0.1.36.'+time.strftime('%Y%m%d.%H%M%S',time.gmtime())
+payload=package.getvalue();version=(ROOT/'VERSION').read_text().strip()+'.'+time.strftime('%Y%m%d.%H%M%S',time.gmtime())
 filename='SageTVFFmpegPlugin-jar-'+version+'.zip'
 with C.ssh(cfg) as ssh:
  name=shlex.quote(cfg['unraid_container_name'])
@@ -52,8 +52,8 @@ with C.ssh(cfg) as ssh:
      if item in ('ffmpeg_MIM','ffmpeg.real','ffprobe'):
       payload_item=(runtime_root/item).read_bytes()
       if item!='ffmpeg_MIM':
-       with files.open(runtime_dir+'/'+item,'rb') as original_engine:
-        if hashlib.sha256(original_engine.read()).digest()!=hashlib.sha256(payload_item).digest():raise RuntimeError('Qualified engine differs; refuse replacement')
+       actual=C.remote(ssh,'sha256sum -- '+shlex.quote(runtime_dir+'/'+item)).split()[0]
+       if actual!=hashlib.sha256(payload_item).hexdigest():raise RuntimeError('Qualified engine differs; refuse replacement')
      else:
       with files.open(runtime_dir+'/'+item,'rb') as original_file:payload_item=original_file.read()
      info=zipfile.ZipInfo('plugins/SageTVFFmpegPlugin/runtime/'+item,(1980,1,1,0,0,0));info.create_system=3
@@ -73,16 +73,14 @@ with C.ssh(cfg) as ssh:
   target=directory+'/'+filename
   try:files.lstat(target);raise RuntimeError('Refuse package overwrite')
   except FileNotFoundError:pass
-  with files.open(target,'wb') as f:f.write(payload)
-  with files.open(target,'rb') as f:
-   if hashlib.sha256(f.read()).digest()!=hashlib.sha256(payload).digest():raise RuntimeError('Staged package differs')
+  with files.open(target,'wb') as f:f.set_pipelined(True);f.write(payload)
+  if C.remote(ssh,'sha256sum -- '+shlex.quote(target)).split()[0]!=hashlib.sha256(payload).hexdigest():raise RuntimeError('Staged package differs')
   if runtime_payload is not None:
    runtime_target=directory+'/'+runtime_filename
    try:files.lstat(runtime_target);raise RuntimeError('Refuse runtime package overwrite')
    except FileNotFoundError:pass
-   with files.open(runtime_target,'wb') as f:f.write(runtime_payload)
-   with files.open(runtime_target,'rb') as f:
-    if hashlib.sha256(f.read()).digest()!=hashlib.sha256(runtime_payload).digest():raise RuntimeError('Staged runtime package differs')
+   with files.open(runtime_target,'wb') as f:f.set_pipelined(True);f.write(runtime_payload)
+   if C.remote(ssh,'sha256sum -- '+shlex.quote(runtime_target)).split()[0]!=hashlib.sha256(runtime_payload).hexdigest():raise RuntimeError('Staged runtime package differs')
   temporary=catalog+'.adaptive-'+uuid.uuid4().hex+'.tmp'
   with files.open(temporary,'wb') as f:f.write(ET.tostring(root,encoding='utf-8',xml_declaration=True))
   with files.open(catalog,'rb') as f:

@@ -28,6 +28,10 @@ public final class StockDvdStreamServiceTest {
         for (byte item : header) inventory.accept(new byte[]{item}, 0, 1);
         if (!java.util.Arrays.equals(inventory.snapshot(), new int[]{32,34}))
             throw new AssertionError("Physical sparse input IDs, not output/discovery ordinals");
+        DvdSpuInventory audioInventory=new DvdSpuInventory();
+        byte[] audioHeader=("Input #0, mpeg\n  Stream #0:4[0x80]: Audio: ac3\n  Stream #0:1[0x81]: Audio: ac3\nStream mapping:\n").getBytes("UTF-8");
+        audioInventory.accept(audioHeader,0,audioHeader.length);
+        check(java.util.Arrays.equals(audioInventory.audioSnapshot(),new int[]{129,128}),"Audio physical IDs in input stream order");
         assertInvalidInventory("  Stream #0:1: Subtitle: dvd_subtitle\n");
         assertInvalidInventory("  Stream #0:1[0x120]: Subtitle: dvd_subtitle\n");
         assertInvalidInventory("  Stream #0:1[0x20]: Subtitle: unrecognized_codec\n");
@@ -43,13 +47,16 @@ public final class StockDvdStreamServiceTest {
         Path runtime = home.resolve("plugins/SageTVFFmpegPlugin/runtime");
         Files.createDirectories(runtime);
         Path sharedIni = runtime.resolve("ffmpeg.real.ini");
-        byte[] sharedPolicy = ("; keep comments\n[logging]\nffmpeg_transcode_loglevel=error\n"
+        byte[] sharedPolicy = ("; keep comments\n[general]\nmode=always\n[logging]\nffmpeg_transcode_loglevel=error\n"
                 + "[hardware]\nbackend=vaapi\nunknown_user_key=retain\n").getBytes(StandardCharsets.UTF_8);
         Files.write(sharedIni, sharedPolicy);
         Path executable = runtime.resolve("ffmpeg_MIM");
         Files.write(executable, "#!/bin/sh\ncat\n".getBytes(StandardCharsets.UTF_8));
         check(executable.toFile().setExecutable(true), "test runtime executable");
         System.setProperty("vibe.ffmpeg.sageHome", home.toString());
+        try{StockDvdStreamService.getBrowserRemuxExecutable();throw new AssertionError("Missing packaging engine accepted");}catch(IOException expected){}
+        Path packagingEngine=runtime.resolve("ffmpeg.real");Files.write(packagingEngine,"#!/bin/sh\nexit 0\n".getBytes(StandardCharsets.UTF_8));packagingEngine.toFile().setExecutable(true);
+        check(packagingEngine.toAbsolutePath().toString().equals(StockDvdStreamService.getBrowserRemuxExecutable()),"Only the provider's modern packaging engine, never global MIM or stock FFmpeg");
         DvdSessionIni snapshot = DvdSessionIni.create(RuntimePaths.detect());
         check("info".equals(IniDocument.load(snapshot.path).get("logging", "ffmpeg_transcode_loglevel", "")), "job probe enabled");
         check("retain".equals(IniDocument.load(snapshot.path).get("hardware", "unknown_user_key", "")), "unknown user policy retained");
@@ -57,6 +64,13 @@ public final class StockDvdStreamServiceTest {
         check(!IniDocument.load(snapshot.path).getBoolean("logging", "log_ffmpeg_stderr", true), "independent stderr avoids raw-input circular wait");
         check(java.util.Arrays.equals(sharedPolicy, Files.readAllBytes(sharedIni)), "shared INI byte-identical");
         Path snapshotPath = snapshot.path; snapshot.close();
+        DvdSessionIni browserPolicy=DvdSessionIni.create(RuntimePaths.detect(),true);
+        check("h264".equals(IniDocument.load(browserPolicy.path).get("transcode_map","trigger_target","")),"Browser job pins H264 codec family");
+        check("vaapi".equals(IniDocument.load(browserPolicy.path).get("hardware","backend","")),"Browser job preserves hardware policy");
+        check(java.util.Arrays.equals(sharedPolicy,Files.readAllBytes(sharedIni)),"Browser job never changes shared policy");
+        browserPolicy.close();
+        StockDvdStreamService browserService=new StockDvdStreamService("web");
+        check("dvd_mpegts_v1".equals(browserService.getTransportId())&&StockDvdStreamService.BROWSER_PROFILE_VERSION==1,"Typed browser service is additive");
         check(!Files.exists(snapshotPath), "owned snapshot retired on close");
         StockDvdStreamService service = new StockDvdStreamService("copy");
         StockDvdStreamService.startSessions();

@@ -1,5 +1,40 @@
 # Common project workflow
 
+Cold capability queries may need more time than ordinary status. The bounded
+metadata-only15s subprocess budget has an8s real-response regression; status
+retains7s. Do not declare an absent in-place controller a hardware limitation
+when metadata discovery timed out. Qualify actual requested/negotiated control
+and same-encoder output; never count a playable fixed fallback as a rate pass.
+
+Windows NVENC qualification uses MIM-WIN-002 / FFMPEG-WIN-002 with explicit
+Windows native revisions, not a Linux result. Run the bounded synthetic
+settings bitrate test while independently idle, then Non-Pro HLS/stock
+Transcoded Push and both host browsers. Keep engines/live INI/Core unchanged.
+Normal plugin-manager updates must retain ALL required package types even
+when their bytes are unchanged: omitting the canonical launcher System package
+lets SageTV remove it during replacement and restore stock routing. Inspect
+the saved terminal job and installed bytes before any new submission/restart.
+Do not replay an install merely because post-restart capability probing is
+still running. Verify canonical/root launcher hashes as well as the plugin JAR.
+
+ADAPT-003: qualify recurring real low-buffer pressure across segment refills,
+not merely a single downshift. Preserve pressure only within its bounded age;
+healthy reserve and quiet/isolated pressure reset it. Keep cooldown, min/max,
+epoch/eligibility/Stop and handoff guards, with fail-before and old negatives.
+Account for audio/mux/request overhead when testing a minimum against a cap;
+never silently change a saved minimum to make a test pass. Shared Java policy
+does not certify an Android consumer; native audit/integration remains held
+under TRANSPORT-011/012/010 until explicitly started.
+
+ADAPT-002: keep startup/rate-memory capability optional and old observe advice
+unchanged. Test range/epoch/source/age/clock/pressure and ineligible/override
+learning negatives with existing policy suites. Java-only manager updates must
+diff installed JAR entries, preserve native packages/engines/INI/Core and verify
+actual consumer calls after the guarded restart. Web's constrained proxy proves
+only its stated host scope:800kbps downshift alone is not smooth playback or
+physical VPN qualification. Preserve WEB-139's compact timing/failure limits and
+Android's007/008/009/010/011/012 explicit hold; no inherited device PASS.
+
 SETTINGS-005: validate immutable hardwareBackend, negotiate the runtime revision
 and verify actual matching hardware/encoder before returning a pinned session.
 Never change authoritative INI to satisfy a single client. Run Direct output
@@ -10,24 +45,36 @@ prepare/abort using real segments, not browser rendering or hardware menu intent
 Follow normal manager installation, protected-stock hashes and independent
 activity guards; use affected Non-Pro playback gates for client certification.
 
-FIXED-002 normal-manager232 update: FFmpeg is not in MCP's third-party
-plugin.commission_install allowlist. Do not bypass that refusal with arbitrary
-server expressions. Refresh metadata through existing companion.available
-refresh=true, then use the actual stock UI: Setup / SageTV Plugins / Installed
-Plugins / OpenSageTV Vibe FFmpeg Plugin / Update Plugin. Review the selected
-row before activating it; never Reset/Uninstall. Choose Restart Later, exit
-the owned installer client, independently wait for recording/UI/client idle,
-then use the guarded232 restart helper. A retiring UI may exceed25s; wait for
-real public idle proof rather than changing its count or bypassing the guard.
+General MCP installation now supersedes FIXED-002's legacy UI workaround:
+MCP-PLUGIN-INSTALL-001/runtime26 on stock232 supports any compatible configured
+repository or administrator-registered local XML/ZIP catalog plugin. Use
+sage_plugin_catalog / sage_plugin_inspect, then sage_plugin_install with exact
+version/catalogCheckpoint/confirmation and poll sage_plugin_install_status.
+Do not use the old fixed-ID plugin.commission_install route for FFmpeg. This
+still invokes the stock manager; no arbitrary API/expression/registry/JAR seed.
+Pending RESTART means staged, not runtime-loaded: independently wait for actual
+recording/UI/client idle, then use the separately authorized guarded restart.
 Verify installed wrapper/classes/stock hashes before affected consumer tests.
+Only a legacy server missing these controls needs the one-time normal STV
+bootstrap. A retiring UI is not idle; never change its count to satisfy a gate.
 
 ADAPT-001 test control uses MCP-ADAPT-TEST-001, never a shared INI bitrate edit.
 Match testSessionId from the owned client's buffer response to the provider's
 session list, then use confirm + expected revision and a 15..300s lease. Preserve
-min/max, pause/readiness and two-handoff safeguards. Readback overrideKbps is a
+min/max, pause/readiness and the separate two-attempt manual-test safeguard. Readback overrideKbps is a
 request, observedKbps is the latest encoder target reported by its owner; neither
 is independent output measurement or video proof. Clear with fresh revision in
 finally; expiry backs up cleanup. No automatic retry of an uncertain mutation.
+
+ADAPT-006 automatic advice keeps one pending target until eligible current-rate
+confirmation. Only prompt eligible observations of the unchanged old rate spend
+its60s unconfirmed budget; pauses, missing reports and producer-unready time do
+not. Two consecutive unconfirmed attempts stop further automatic switching.
+Exact presented commits reset the Web/Android/Direct custody attempt counters,
+never their60s cooldown timestamp. Preparation, seek, abort, stale frames or an
+ambiguous commit do not reset them. Exercise a full virtual2000-to-8000 ramp,
+failure and success-reset negatives in each owning suite, then separately
+qualify actual consumers. Unit/fake-producer success is not physical A/V proof.
 
 The stock232 Java-only follow-up uses scripts/stage-adaptive-java.py through
 the reusable container's /opt/opensagetv-vibe/web-python/bin/python (its

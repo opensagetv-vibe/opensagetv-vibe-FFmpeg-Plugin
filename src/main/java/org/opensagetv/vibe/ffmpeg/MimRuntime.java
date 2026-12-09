@@ -15,12 +15,50 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 
 final class MimRuntime {
+    // All services for one installed runtime share the same identity-bound
+    // snapshot. Otherwise the first client capability request can repeat the
+    // already completed startup probe for each short-lived facade (notably
+    // slow unavailable Windows backends). No process/session state is shared.
+    private static final Map<String,CapabilitySnapshotCache> CAPABILITIES=
+            new java.util.LinkedHashMap<String,CapabilitySnapshotCache>();
     private final RuntimePaths paths;
     private volatile Snapshot status = Snapshot.empty();
-    private volatile Snapshot capabilities = Snapshot.empty();
+    private final CapabilitySnapshotCache capabilityCache;
     private volatile Snapshot hardwareTest = Snapshot.empty();
 
-    MimRuntime(RuntimePaths paths) { this.paths = paths; }
+    MimRuntime(RuntimePaths paths) {
+        this.paths = paths;
+        String owner=paths.runtimeDir.toAbsolutePath().normalize().toString()+"|"+paths.windows;
+        synchronized(CAPABILITIES){
+            CapabilitySnapshotCache cached=CAPABILITIES.get(owner);
+            if(cached==null){
+                cached=new CapabilitySnapshotCache(this::capabilityIdentity,
+                        ()->query("--mim-capabilities",15,262144),System::currentTimeMillis);
+                if(CAPABILITIES.size()>=16)CAPABILITIES.remove(CAPABILITIES.keySet().iterator().next());
+                CAPABILITIES.put(owner,cached);
+            }
+            capabilityCache=cached;
+        }
+    }
+
+    private String capabilityIdentity(){
+        try{
+            StringBuilder key=new StringBuilder();
+            for(Path file:new Path[]{paths.mimExecutable,paths.ffmpegExecutable,paths.ffprobeExecutable,paths.ini}){
+                java.nio.file.attribute.BasicFileAttributes a=Files.readAttributes(file,java.nio.file.attribute.BasicFileAttributes.class,java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                if(!a.isRegularFile())return null;
+                key.append(file.toAbsolutePath().normalize()).append(':').append(a.fileKey()).append(':').append(a.size()).append(':').append(a.lastModifiedTime()).append(':').append(a.creationTime()).append(';');
+            }
+            for(Path directory:new Path[]{paths.runtimeDir.resolve("cache/capabilities"),java.nio.file.Paths.get("/dev/dri")}){
+                if(paths.windows&&directory.isAbsolute()&&!directory.startsWith(paths.runtimeDir))continue;
+                if(!Files.exists(directory,java.nio.file.LinkOption.NOFOLLOW_LINKS)){key.append(directory).append(":absent;");continue;}
+                java.nio.file.attribute.BasicFileAttributes a=Files.readAttributes(directory,java.nio.file.attribute.BasicFileAttributes.class,java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                if(!a.isDirectory())return null;
+                key.append(directory).append(':').append(a.fileKey()).append(':').append(a.lastModifiedTime()).append(';');
+            }
+            return key.toString();
+        }catch(IOException|SecurityException unavailable){return null;}
+    }
 
     /** A preview is a bounded ordinary MIM thumbnail, never a second playback
      * stream. Require the already qualified Linux child-isolation policy and
@@ -115,11 +153,7 @@ final class MimRuntime {
     }
 
     Snapshot capabilities(boolean force) {
-        long now = System.currentTimeMillis();
-        Snapshot current = capabilities;
-        if (!force && now - current.timeMs < 30000) return current;
-        capabilities = query("--mim-capabilities");
-        return capabilities;
+        return capabilityCache.get(force);
     }
 
     Snapshot hardwareTest() { return hardwareTest; }
@@ -171,26 +205,43 @@ final class MimRuntime {
         long now = System.currentTimeMillis();
         if (!Files.isRegularFile(paths.mimExecutable)) return Snapshot.error(now, "MIM executable missing: " + paths.mimExecutable);
         Process process = null;
+        FutureTask<String> output = null;
         try {
             ProcessBuilder pb = new ProcessBuilder(paths.mimExecutable.toString(), arg);
             pb.directory(paths.runtimeDir.toFile());
             pb.redirectErrorStream(true);
             pb.environment().put("SAGETV_FFMPEG_MIM_INI", paths.ini.toString());
             process = pb.start();
+            // Windows anonymous pipes can fill with an ordinary hardware-test
+            // report. Drain concurrently; waiting for exit before reading
+            // deadlocks the child, independent of GPU health.
+            final InputStream input=process.getInputStream();
+            output=new FutureTask<String>(()->readAll(input,maximumBytes));
+            Thread reader=new Thread(output,"vibe-mim-query-output");
+            reader.setDaemon(true);reader.start();
             boolean done = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!done) {
                 process.destroy();
                 if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly();
                 return Snapshot.error(now, arg + " timed out");
             }
-            String raw = readAll(process.getInputStream(), maximumBytes).trim();
+            String raw = output.get(1,TimeUnit.SECONDS).trim();
             if (process.exitValue() != 0) return Snapshot.error(now, arg + " exit=" + process.exitValue() + " output=" + raw);
             Map<String, Object> parsed = raw.startsWith("{") ? MiniJson.object(raw) : Collections.<String,Object>emptyMap();
             return new Snapshot(now, raw, parsed, null);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Snapshot.error(now,"MIM query interrupted");
         } catch (Exception e) {
             return Snapshot.error(now, e.toString());
         } finally {
-            if (process != null) process.destroy();
+            if (process != null) {
+                process.destroy();
+                try {if(!process.waitFor(500,TimeUnit.MILLISECONDS))process.destroyForcibly();}
+                catch(InterruptedException interrupted){process.destroyForcibly();Thread.currentThread().interrupt();}
+                try {process.getInputStream().close();}catch(IOException ignored){}
+            }
+            if(output!=null)output.cancel(true);
         }
     }
 

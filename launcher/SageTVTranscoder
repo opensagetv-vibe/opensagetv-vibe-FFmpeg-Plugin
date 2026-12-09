@@ -17,8 +17,26 @@ esac
 plugin_target="$sage_home/plugins/SageTVFFmpegPlugin/runtime/ffmpeg_MIM"
 stock_target="$sage_home/ffmpeg"
 
-if [ -f "$plugin_target" ] && [ -x "$plugin_target" ]; then
-  exec "$plugin_target" "$@"
+plugin_ini=${SAGETV_FFMPEG_MIM_INI:-"$sage_home/plugins/SageTVFFmpegPlugin/runtime/ffmpeg.real.ini"}
+# Decide before spawning: retrying stock after an arbitrary MIM exit could
+# replay stdin or append a second stream after partial output.
+if [ -f "$plugin_target" ] && [ -x "$plugin_target" ] && [ -f "$plugin_ini" ] && [ -r "$plugin_ini" ]; then
+  if awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    BEGIN { section=""; enabled=1 }
+    { sub(/\r$/, ""); line=trim($0)
+      if (line=="" || line ~ /^[;#]/) next
+      if (line ~ /^\[.*\]$/) { section=tolower(trim(substr(line,2,length(line)-2))); next }
+      eq=index(line,"=")
+      if (section=="general" && eq && tolower(trim(substr(line,1,eq-1)))=="enabled") {
+        value=tolower(trim(substr(line,eq+1)))
+        enabled=!(value=="false" || value=="0" || value=="no" || value=="off")
+      }
+    }
+    END { exit enabled ? 0 : 1 }
+  ' "$plugin_ini"; then
+    exec "$plugin_target" "$@"
+  fi
 fi
 if [ -f "$stock_target" ] && [ -x "$stock_target" ]; then
   exec "$stock_target" "$@"

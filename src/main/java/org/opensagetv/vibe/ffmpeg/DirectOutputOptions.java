@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit;
 /** Validated, immutable request values. Never edits the shared MIM INI. */
 final class DirectOutputOptions {
     final String encoder,hardwareBackend,videoCodec,resolution,fps,audioCodec,audioKbps,channels,container,remux;
+    final DirectAudioSelection audioSelection;
     static final DirectOutputOptions LEGACY=new DirectOutputOptions("server","h264","SOURCE","SOURCE","ac3","192","","mpegts","needed");
     DirectOutputOptions(String encoder,String videoCodec,String resolution,String fps,String audioCodec,
                         String audioKbps,String channels,String container,String remux) {
@@ -19,6 +20,11 @@ final class DirectOutputOptions {
     }
     DirectOutputOptions(String encoder,String videoCodec,String resolution,String fps,String audioCodec,
                         String audioKbps,String channels,String container,String remux,String hardwareBackend) {
+        this(encoder,videoCodec,resolution,fps,audioCodec,audioKbps,channels,container,remux,hardwareBackend,null);
+    }
+    private DirectOutputOptions(String encoder,String videoCodec,String resolution,String fps,String audioCodec,
+                        String audioKbps,String channels,String container,String remux,String hardwareBackend,DirectAudioSelection selection) {
+        this.audioSelection=selection;
         this.encoder=choice(encoder,"server","server","prefer_hardware","software","hardware_only");
         this.hardwareBackend=choice(hardwareBackend,"auto","auto","qsv","vaapi","nvenc","amf","videotoolbox","d3d12va");
         this.videoCodec=choice(videoCodec,"auto","auto","h264","hevc");
@@ -37,14 +43,30 @@ final class DirectOutputOptions {
     }
     static DirectOutputOptions from(Map<String,String> q) {
         if(!q.containsKey("outputRevision")) {
-            for(String key:new String[]{"encoderPolicy","hardwareBackend","videoCodec","resolution","frameRate","audioCodec","audioKbps","audioChannels","container","remux"})
+            for(String key:new String[]{"encoderPolicy","hardwareBackend","videoCodec","resolution","frameRate","audioCodec","audioKbps","audioChannels","container","remux","audioSelectionRevision","audioStreamIndex","audioLanguage"})
                 if(q.containsKey(key))throw new IllegalArgumentException("output_revision_required");
             return LEGACY;
         }
         if(!"1".equals(q.get("outputRevision")))throw new IllegalArgumentException("unsupported_output_revision");
-        return new DirectOutputOptions(q.get("encoderPolicy"),q.get("videoCodec"),q.get("resolution"),q.get("frameRate"),
+        DirectOutputOptions options=new DirectOutputOptions(q.get("encoderPolicy"),q.get("videoCodec"),q.get("resolution"),q.get("frameRate"),
                 q.get("audioCodec"),q.get("audioKbps"),q.get("audioChannels"),q.get("container"),q.get("remux"),q.get("hardwareBackend"));
+        if(q.containsKey("audioSelectionRevision")){
+            if(!"1".equals(q.get("audioSelectionRevision")))throw new IllegalArgumentException("unsupported_audio_selection_revision");
+            String index=q.get("audioStreamIndex");
+            if(index!=null&&!index.matches("-1|[0-9]{1,4}"))throw new IllegalArgumentException("invalid_audio_stream_index");
+            return options.withAudioSelection(new DirectAudioSelection(index==null?-1:Integer.parseInt(index),q.get("audioLanguage")));
+        }
+        if(q.containsKey("audioStreamIndex")||q.containsKey("audioLanguage"))throw new IllegalArgumentException("audio_selection_revision_required");
+        return options;
     }
+    DirectOutputOptions withAudioSelection(DirectAudioSelection selection){return new DirectOutputOptions(encoder,videoCodec,resolution,fps,audioCodec,audioKbps,channels,container,remux,hardwareBackend,selection);}
+    DirectOutputOptions resolveAudio(Map<String,Object> source){
+        if(audioSelection==null)return this;
+        Map<String,Object> track=audioSelection.choose(source);
+        // Pin automatic selection for this source through every seek/handoff.
+        return track==null?this:withAudioSelection(new DirectAudioSelection((int)number(track.get("index")),audioSelection.language));
+    }
+    String audioMap(){return audioSelection==null?"0:a?":audioSelection.index<0?"0:a:0?":"0:"+audioSelection.index;}
     void validate(String mode) {
         // This owner publishes TS segments, not standalone MKV/PS files.
         // Never silently claim the requested container was applied.
@@ -61,6 +83,7 @@ final class DirectOutputOptions {
                 "\",\"container\":\""+container+"\",\"remux\":\""+remux+"\"}";
     }
     void append(List<String> command,Map<String,Object> source) {
+        if(audioSelection!=null)source=audioSelection.selectedSource(source);
         if(!"server".equals(encoder))java.util.Collections.addAll(command,"-sagetvencoderpolicy",encoder);
         if(!"auto".equals(hardwareBackend))java.util.Collections.addAll(command,"-sagetvhardwarebackend",hardwareBackend);
         String audio=audioCodec;
@@ -99,7 +122,7 @@ final class DirectOutputOptions {
     @SuppressWarnings("unchecked")
     static Map<String,Object> probe(Path executable,Path input)throws IOException {
         final Process process=new ProcessBuilder(executable.toString(),"-v","error","-show_entries",
-                "stream=codec_type,codec_name,width,height,avg_frame_rate,bit_rate,channels,sample_rate", "-of","json",input.toString()).redirectErrorStream(true).start();
+                "stream=index,codec_type,codec_name,width,height,avg_frame_rate,bit_rate,channels,sample_rate:stream_tags=language,title:stream_disposition=default,visual_impaired", "-of","json",input.toString()).redirectErrorStream(true).start();
         FutureTask<String> read=new FutureTask<String>(() -> {
             java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();byte[] buffer=new byte[4096];int n;
             while((n=process.getInputStream().read(buffer))!=-1){if(bytes.size()+n>65536)throw new IOException("output_probe_too_large");bytes.write(buffer,0,n);}
@@ -109,22 +132,39 @@ final class DirectOutputOptions {
         try {
             String body=read.get(5,TimeUnit.SECONDS);
             if(!process.waitFor(500,TimeUnit.MILLISECONDS)||process.exitValue()!=0)throw new IOException("output_probe_failed");
+            return parseProbe(body);
+        }catch(Exception error){if(error instanceof InterruptedException)Thread.currentThread().interrupt();throw new IOException("output_probe_unavailable",error);}
+        finally{process.destroyForcibly();read.cancel(true);try{process.getInputStream().close();}catch(IOException ignored){}}
+    }
+    static Map<String,Object> parseProbe(String body){
             Object parsed=MiniJson.parse(body);Map<String,Object> result=new java.util.LinkedHashMap<String,Object>();
+            List<Map<String,Object>> audioTracks=new ArrayList<Map<String,Object>>();
             Object streams=parsed instanceof Map?((Map<?,?>)parsed).get("streams"):null;
             if(streams instanceof List)for(Object row:(List<?>)streams)if(row instanceof Map){Map<?,?> s=(Map<?,?>)row;
                 if("video".equals(s.get("codec_type"))&&!result.containsKey("videoCodec")){
                     result.put("videoCodec",s.get("codec_name"));result.put("width",s.get("width"));result.put("height",s.get("height"));result.put("fps",s.get("avg_frame_rate"));result.put("videoBitrate",s.get("bit_rate"));
-                }else if("audio".equals(s.get("codec_type"))&&!result.containsKey("audioCodec")){
-                    result.put("audioCodec",s.get("codec_name"));result.put("audioBitrate",s.get("bit_rate"));result.put("audioChannels",s.get("channels"));
+                }else if("audio".equals(s.get("codec_type"))){
+                    if(!result.containsKey("audioCodec")){
+                        result.put("audioCodec",s.get("codec_name"));result.put("audioBitrate",s.get("bit_rate"));result.put("audioChannels",s.get("channels"));
+                    }
+                    long index=number(s.get("index"));
+                    if(index<0||index>8191)throw new IllegalArgumentException("invalid_source_audio_index");
+                    for(Map<String,Object> prior:audioTracks)if(number(prior.get("index"))==index)throw new IllegalArgumentException("duplicate_source_audio_index");
+                    Map<String,Object> track=new java.util.LinkedHashMap<String,Object>();
+                    track.put("index",index);track.put("codec",s.get("codec_name"));track.put("bitrate",s.get("bit_rate"));track.put("channels",s.get("channels"));
+                    Map<?,?> tags=s.get("tags") instanceof Map?(Map<?,?>)s.get("tags"):java.util.Collections.emptyMap();
+                    track.put("language",tags.get("language"));track.put("title",tags.get("title"));
+                    Map<?,?> disposition=s.get("disposition") instanceof Map?(Map<?,?>)s.get("disposition"):java.util.Collections.emptyMap();
+                    track.put("default",number(disposition.get("default"))==1);track.put("visualImpaired",number(disposition.get("visual_impaired"))==1);
+                    audioTracks.add(track);
                 }
             }
+            result.put("audioTracks",audioTracks);result.put("audioStreamCount",audioTracks.size());
             return result;
-        }catch(Exception error){if(error instanceof InterruptedException)Thread.currentThread().interrupt();throw new IOException("output_probe_unavailable",error);}
-        finally{process.destroyForcibly();read.cancel(true);try{process.getInputStream().close();}catch(IOException ignored){}}
     }
     static String observedJson(Map<String,Object> output) {
         StringBuilder json=new StringBuilder("{\"container\":\"mpegts\",\"observed\":true");
-        for(String key:new String[]{"videoCodec","width","height","fps","videoBitrate","audioCodec","audioBitrate","audioChannels"}) {
+        for(String key:new String[]{"videoCodec","width","height","fps","videoBitrate","audioCodec","audioBitrate","audioChannels","audioStreamCount"}) {
             Object value=output.get(key);json.append(",\"").append(key).append("\":");
             if(value==null)json.append("null");else json.append('"').append(MimDirectSessionService.jsonEscape(value instanceof Number?Long.toString(number(value)):String.valueOf(value))).append('"');
         }

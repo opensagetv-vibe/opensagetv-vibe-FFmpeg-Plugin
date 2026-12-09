@@ -2,6 +2,9 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <fstream>
+#include <cstdlib>
+#include <cctype>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -14,6 +17,37 @@
 #endif
 
 namespace fs = std::filesystem;
+
+static std::string normalized(std::string value) {
+    const auto first=value.find_first_not_of(" \t\r\n");
+    if(first==std::string::npos)return {};
+    value=value.substr(first,value.find_last_not_of(" \t\r\n")-first+1);
+    for(char& ch:value)ch=(char)std::tolower((unsigned char)ch);
+    return value;
+}
+
+static bool mim_enabled(const fs::path& sageHome) {
+    fs::path ini=sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg.real.ini";
+#ifdef _WIN32
+    if(const wchar_t* custom=_wgetenv(L"SAGETV_FFMPEG_MIM_INI"))if(*custom)ini=custom;
+#else
+    if(const char* custom=std::getenv("SAGETV_FFMPEG_MIM_INI"))if(*custom)ini=custom;
+#endif
+    std::ifstream input(ini);
+    if(!input)return false; // Partial/removed runtime keeps stock playback.
+    std::string section,line; bool enabled=true;
+    while(std::getline(input,line)) {
+        line=normalized(line);
+        if(line.empty()||line[0]==';'||line[0]=='#')continue;
+        if(line.front()=='['&&line.back()==']'){section=normalized(line.substr(1,line.size()-2));continue;}
+        const auto eq=line.find('=');
+        if(section=="general"&&eq!=std::string::npos&&normalized(line.substr(0,eq))=="enabled") {
+            const auto value=normalized(line.substr(eq+1));
+            enabled=!(value=="false"||value=="0"||value=="no"||value=="off");
+        }
+    }
+    return enabled;
+}
 
 static fs::path executable_path() {
 #ifdef _WIN32
@@ -43,11 +77,14 @@ static std::wstring quote_windows(const std::wstring& arg) {
 
 int main(int argc, char** argv) {
     const fs::path self = executable_path();
-    const fs::path sageHome = self.parent_path();
+    fs::path sageHome = self.parent_path();
+    if(sageHome.filename()=="launcher"&&sageHome.parent_path().filename()=="SageTVFFmpegPlugin"
+            &&sageHome.parent_path().parent_path().filename()=="plugins")
+        sageHome=sageHome.parent_path().parent_path().parent_path();
 #ifdef _WIN32
     const fs::path pluginTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg_MIM.exe";
     const fs::path stockTarget = sageHome/"ffmpeg.exe";
-    const fs::path target = fs::is_regular_file(pluginTarget) ? pluginTarget : stockTarget;
+    const fs::path target = fs::is_regular_file(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget : stockTarget;
     if (!fs::is_regular_file(target)) { std::cerr << "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing\n"; return 127; }
     int wargc=0; LPWSTR* wargv=CommandLineToArgvW(GetCommandLineW(), &wargc);
     if (!wargv) return 126;
@@ -89,7 +126,7 @@ int main(int argc, char** argv) {
 #else
     const fs::path pluginTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg_MIM";
     const fs::path stockTarget = sageHome/"ffmpeg";
-    const fs::path target = fs::is_regular_file(pluginTarget) ? pluginTarget : stockTarget;
+    const fs::path target = fs::is_regular_file(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget : stockTarget;
     if (!fs::is_regular_file(target)) { std::cerr << "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing\n"; return 127; }
     std::vector<std::string> args; args.reserve((size_t)argc); args.push_back(target.string());
     for(int i=1;i<argc;i++) args.push_back(argv[i]);

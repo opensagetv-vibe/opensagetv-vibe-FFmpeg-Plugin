@@ -16,6 +16,9 @@ final class DvdSessionIni implements Closeable {
     private DvdSessionIni(Path path) { this.path = path; }
 
     static DvdSessionIni create(RuntimePaths paths) throws IOException {
+        return create(paths,false);
+    }
+    static DvdSessionIni create(RuntimePaths paths,boolean browser) throws IOException {
         if (Files.size(paths.ini) > 1048576L) throw new IOException("DVD policy exceeds bound");
         IniDocument policy = IniDocument.load(paths.ini);
         policy.set("logging", "ffmpeg_transcode_loglevel", "info");
@@ -32,6 +35,10 @@ final class DvdSessionIni implements Closeable {
         policy.set("input", "probesize", "8000000");
         policy.set("input", "analyzeduration_mode", "override");
         policy.set("input", "analyzeduration", "5000000");
+        // A separately negotiated browser representation is H.264, regardless
+        // of the legacy MPEG-4 request mapping. Keep GPU/fallback policy and the
+        // authoritative INI untouched; this snapshot belongs to one job only.
+        if(browser){policy.set("general","mode","always");policy.set("transcode_map","trigger_target","h264");}
         Path directory = paths.runtimeDir.resolve("cache").resolve("dvd-sessions");
         Files.createDirectories(directory);
         Path path = Files.createTempFile(directory, "dvd-", ".ini");

@@ -1,5 +1,118 @@
 # OpenSageTV Vibe FFmpeg Plugin
 
+Development0.1.42 packages MIM40 growing-source seek correction; native RX5500
+renderD129 qualification covers actual output/in-place rates, supported
+Non-Pro and Chromium/WebKit paths and final stock/settings preservation.
+The release42 provider now reports42 consistently with its manager package;
+earlier qualified development builds reported41. See artifacts/results/FFMPEG-AMD-LINUX-001/RESULT.md for exact scope
+and explicit limits. No stock SageTV/FFmpeg replacement or publication.
+
+Development0.1.40 adds only the runtime-qualified RX5500/Mesa26.2.4 WSL VAAPI
+native-rate profile, preserving explicit opt-ins, bounds and fixed/switching
+fallback. Installed packet-output diagnostics and actual Non-Pro HLS/Push and
+Chromium/WebKit HLS consumers verify unchanged encoder identity. Cold optional
+capability discovery has a15s subprocess budget; status remains7s. Software
+MPEG2 decode/filtering is not mislabeled full-GPU. See FFMPEG-AMD-WSL-002's
+result for exact scope and protected stock/settings preservation.
+
+Development0.1.39 negotiates native Windows H264 AMF in-place bitrate control
+only with MIM37 and its matching capability-marked engine. It retains the
+existing site/session opt-ins, bounds, cooldowns, generation ownership and
+ordinary fixed/switching fallback. RX5500 native settings self-test, eight
+Non-Pro rows, real slow-link recovery and Chromium/WebKit same-process output
+pass FFMPEG-AMD-WIN-002. Exact scope/limits and final stock/settings restoration
+are in its result. HEVC/D3D12 in-place are not advertised client paths.
+
+Development0.1.38 selects the original stock FFmpeg before spawning when MIM
+is disabled or its INI is missing/unreadable. Both Linux and Windows bridges
+preserve arguments and stock bytes. A MIM process which has already started is
+never automatically replayed through stock after failure. Original stock
+codec/container limits still apply; this is not hardware-encoding support in
+the original FFmpeg. See FFMPEG-FALLBACK-001 and the Android FIXED-AAC-001 alias
+correction for actual qualification.
+
+Development0.1.37 exposes the existing INI option as **Owned Stream GPU Decode**
+under Hardware Setup. Its existing true default is preserved. Explicit Off
+allows Software decode/filter with a working selected hardware encoder; it is
+not a request for software encoding. Core MCP provides a fixed typed CAS
+commissioning control for this public setting; playback itself needs no MCP.
+MIM0.4.32 supplies the separate narrow WSL/d3d12 VAAPI compatibility fixes.
+
+Development FFMPEG-WIN-002 adds optional Windows H.264 NVENC in-place control
+and Transcoded Push with MIM0.4.26, alongside Linux QSV/NVENC.
+Enable **Allow In-Place Hardware Bitrate Control** and
+the client's **Bit Rate Adjusted / in-place** choice. Both remain explicit
+opt-ins; saved settings are preserved. The settings bitrate test selects a
+qualified available backend and measures real encoded output without modifying
+the live INI. Missing/old capabilities retain ordinary playback/fallback.
+See artifacts/results/FFMPEG-NVENC-002 for the exact RTX2060 qualification.
+
+Development ADAPT-006 separates successful rate changes from consecutive
+unconfirmed attempts. One pending advice awaits actual owned target feedback;
+eligible confirmation replenishes the failure allowance, not the cooldown.
+Both clients also require their matching presented-custody correction. Installed
+Java-only stock232 qualification and exact client scopes are recorded in
+artifacts/results/ADAPT-006/RESULT.md. No native/INI or stock Core change.
+
+Current unreleased DIRECT-TS-001/ADAPT-004 scope is complete: optional native
+HTTP/WS consumed-byte custody and shared conservative startup/seek policy are
+qualified independently on Non-Pro1213/stock232 Linux. Full provider tests,
+869client JVM tests, affected Exo/GSY tails/seeks/negatives and two QSV timing
+rounds pass; see owning compact results and sibling Android TRANSPORT-009.
+HLS stays default. No physical VPN/Windows-runtime/all-vendor certification,
+mandatory Web/MCP, public release or protected stock-file replacement.
+
+Unreleased AUDIO-SELECT-001 adds an optional source-audio inventory and maps
+only the chosen track for negotiating Direct clients. Track changes use the
+existing owned replacement path; Source codec/bitrate values refer to the
+chosen track. Old clients and unnegotiated Copy remain unchanged. Real packet/
+tone output, affected Non-Pro Android HLS/HTTP/WS selection/seek/in-place and
+independent Chrome/WebKit HLS/WS consumer qualification pass their recorded
+scopes. This is not physical Safari or overall native-transport certification.
+See docs/DIRECT_SESSION_CONTRACT.md. No stock Core/FFmpeg/native/INI change.
+
+Unreleased DVD-WEB-001 adds the finite DVD service's browser profile: H.264/AAC
+MPEG-TS, bounded physical audio IDs and the existing physical-SPU/DVB map.
+Job-local policy preserves global GPU/fallback settings and leaves the shared
+INI untouched. A fixed public capability supplies the installed modern engine
+for copy-only Web HLS packaging, avoiding a second encode even under global
+MIM `mode=always`. Original Copy/Transcode services remain unchanged; the Web
+profile is separately negotiated/default-off and never installs/replaces Core.
+
+Development ADAPT-003 preserves recent proven low-buffer pressure across short
+segment refills, clearing it on healthy reserve or10s without pressure. Range,
+cooldown and ownership guards remain; no bandwidth estimate, second client
+controller, native/Core/INI change or silently lowered minimum. Java-only
+stock232/Web host qualification and limitations are in artifacts/results/ADAPT-003.
+Android011/012/010 are now authorized/in progress; provider evidence does not certify a client.
+
+Development ADAPT-002 adds optional `startupPolicyVersion=1` to the existing
+shared buffer controller. Supporting clients may request a conservative
+remote-first seed within their minimum/maximum and reuse a recently healthy
+same-source rate across seek epochs. Original `observe` advice, drain/recovery
+bounds and older clients remain unchanged. The pure Java policy does not change
+native encoders, shared INI, stock Core or stock FFmpeg. Missing capability keeps
+the caller's ordinary startup. User2026-12-01 authorizes Android
+TRANSPORT-007/008/009/010/011/012 integration and Non-Pro qualification;
+Web host tests do not qualify Android or a real VPN.
+
+Development TRANSPORT-005 adds optional pipeline-only continuous Push quality
+leases, independent of bitrate opt-in. They retain caption-safe Linux GPU
+processing across stock-owned seeks; rate mutation refuses unless separately
+qualified. Manager232 installation/readback, full provider/native tests and
+three affected Non-Pro Push rows plus HLS control pass. Core, stock FFmpeg,
+INI and engines stay unchanged. See artifacts/results/TRANSPORT-005; no
+Windows runtime/live/WAN/all-vendor claim or publication.
+
+Development TRANSPORT-003 adds optional control-only continuous Push custody.
+Public stock named-quality profiles identify exactly one native generation;
+the existing buffer-only controller may adjust qualified Linux H.264 QSV
+completed-file output without replacing its socket/process. Native/site/usable
+QSV/default-status-dir guards fail closed to ordinary fixed-rate Push. Normal
+manager232 installation, six affected Non-Pro rows and actual muxed-rate output
+pass with stock20 unchanged; no live/WAN/all-GPU/Windows-control claim or release.
+See artifacts/results/TRANSPORT-003/RESULT.md and the Direct session contract.
+
 Development SETTINGS-005 adds optional Direct `hardwareBackendRevision=1`,
 advertised only with a supporting MIM runtime. Immutable `hardwareBackend`
 requests preserve Auto/legacy defaults or pin one server accelerator without
@@ -193,8 +306,9 @@ Only an opting-in client uses these POST operations:
   omitted retains6000. This initial request becomes the immutable ceiling.
   `qualityRecoveryRevision=1` permits a higher target only on handoff prepare
   with `recovery=true`, at most25% above current and never above that ceiling.
-  Both directions share60s cooldown/two total attempts; seek preserves budget
-  and ceiling. Legacy `/quality` remains strictly reduction-only. This is not
+  Both directions share60s cooldown and two consecutive unconfirmed attempts;
+  only an exact presented commit resets that attempt budget, never cooldown.
+  Seek preserves budget and ceiling. Legacy `/quality` remains strictly reduction-only. This is not
   a certified WAN adaptation result. GPU execution requires exact wrapper PID;
   same-input/latest-job matching or missing PID is not hardware evidence.
 

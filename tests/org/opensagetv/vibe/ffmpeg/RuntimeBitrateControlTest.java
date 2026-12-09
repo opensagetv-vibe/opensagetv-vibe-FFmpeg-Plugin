@@ -32,6 +32,44 @@ public final class RuntimeBitrateControlTest {
         d.observe("VIBE_RATE_CONTROL revision=1 encoder=h264_qsv");ask(d,1,2000,1000);
         d.observe("Error during resetting: -9");check(d.snapshot(10000,2000).contains("unconfirmed"));
         check(failed.alive);
-        System.out.println("PASS runtime control ready/reset/progress/idempotence/conflict/pending/ceiling/recovery/cooldown/stale/timeout/error/retained-process guards");
+        Child np=new Child();RuntimeBitrateControl n=new RuntimeBitrateControl(np,6000,6000);
+        n.observe("VIBE_RATE_CONTROL revision=1 encoder=h264_nvenc");n.snapshot(20000,1000);ask(n,1,2000,1000);
+        n.observe("[h264_nvenc @ 1] avg bitrate change: 6000000 -> 2000000");
+        n.observe("[h264_nvenc @ 1] max bitrate change: 6000000 -> 2000000");
+        check(n.snapshot(23000,1100).contains("pending")); // no mutation witness
+        n.observe("[h264_nvenc @ 1] SageTV videorateadapt encoder=h264_nvenc old=6000000 delta=-4000000 new=2000000");
+        n.observe("[h264_nvenc @ 1] avg bitrate change: 6000000 -> 2000000");
+        check(n.snapshot(26000,1200).contains("pending")); // average alone is not ACK
+        n.observe("[h264_nvenc @ 1] max bitrate change: 6000000 -> 2000000");
+        check(n.snapshot(28001,1300).contains("applied"));check(n.currentKbps()==2000);
+        ask(n,2,2500,20000);
+        n.observe("[h264_nvenc @ 1] SageTV videorateadapt encoder=h264_nvenc old=2000000 delta=500000 new=2500000");
+        n.observe("[h264_nvenc @ 1] avg bitrate change: 2000000 -> 2500000");
+        n.observe("[h264_nvenc @ 1] max bitrate change: 2000000 -> 2500000");
+        n.observe("[h264_nvenc @ 1] failed to reconfigure nvenc: unsupported param");
+        check(n.snapshot(40000,21000).contains("unconfirmed"));check(!n.available()&&np.alive);
+        Child ap=new Child();RuntimeBitrateControl a=new RuntimeBitrateControl(ap,6000,6000);
+        a.observe("VIBE_RATE_CONTROL revision=1 encoder=h264_amf");a.snapshot(20000,1000);ask(a,1,2000,1000);
+        a.observe("[h264_amf @ 1] SageTV AMF rate properties target=2000000 peak=2000000");
+        check(a.snapshot(23000,1100).contains("pending")); // native receipt alone is insufficient
+        a.observe("[h264_amf @ 1] SageTV videorateadapt encoder=h264_amf old=6000000 new=2000000");
+        a.observe("[h264_amf @ 1] SageTV AMF rate properties target=2000000 peak=6000000");
+        check(a.snapshot(26000,1200).contains("pending")); // wrong peak is not ACK
+        a.observe("[h264_amf @ 1] SageTV AMF rate properties target=2000000 peak=2000000");
+        check(a.snapshot(28001,1300).contains("applied"));check(a.currentKbps()==2000);
+        ask(a,2,2500,20000);a.observe("[h264_amf @ 1] SageTV AMF bitrate property update failed");
+        check(a.snapshot(40000,21000).contains("unconfirmed"));check(!a.available()&&ap.alive);
+        Child vp=new Child();RuntimeBitrateControl v=new RuntimeBitrateControl(vp,6000,6000);
+        v.observe("VIBE_RATE_CONTROL revision=1 encoder=h264_vaapi");v.snapshot(20000,1000);ask(v,1,2000,1000);
+        v.observe("[h264_vaapi @ 1] SageTV VAAPI rate submitted target=2000000");
+        check(v.snapshot(23000,1100).contains("pending"));
+        v.observe("[h264_vaapi @ 1] SageTV videorateadapt encoder=h264_vaapi old=6000000 new=2000000");
+        v.observe("[h264_vaapi @ 1] SageTV VAAPI rate submitted target=20000000");
+        check(v.snapshot(26000,1200).contains("pending"));
+        v.observe("[h264_vaapi @ 1] SageTV VAAPI rate submitted target=2000000");
+        check(v.snapshot(28001,1300).contains("applied"));
+        ask(v,2,2500,20000);v.observe("[h264_vaapi @ 1] Failed to render parameter buffer");
+        check(v.snapshot(40000,21000).contains("unconfirmed")&&!v.available()&&vp.alive);
+        System.out.println("PASS QSV/NVENC/AMF/qualified-VAAPI exact native/progress/failure/idempotence/retained-process guards");
     }
 }

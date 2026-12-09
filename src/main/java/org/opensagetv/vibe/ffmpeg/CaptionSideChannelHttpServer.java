@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -27,8 +28,10 @@ final class CaptionSideChannelHttpServer {
     private final CaptionSideChannelService service;
     private final MimDirectSessionService direct;
     private final DirectWatchRecoveryService recovery;
+    private ContinuousPushService push;
     private HttpServer server;
     private ExecutorService executor;
+    private OwnedTsServer continuousServer;
 
     CaptionSideChannelHttpServer(String bindAddress, int port,
                                  CaptionSideChannelService service,
@@ -57,6 +60,7 @@ final class CaptionSideChannelHttpServer {
         InetAddress address = InetAddress.getByName(bindAddress);
         server = HttpServer.create(new InetSocketAddress(address, port), 16);
         server.createContext("/v1/capabilities", new CapabilitiesHandler());
+        if(push!=null)server.createContext("/v1/push/",new PushHandler());
         server.createContext("/v1/sessions/reserve", new ReserveHandler());
         server.createContext("/v1/sessions/claim", new ClaimHandler());
         server.createContext("/v1/sessions/status", new StatusHandler());
@@ -95,6 +99,8 @@ final class CaptionSideChannelHttpServer {
             }
         });
         server.setExecutor(executor);
+        if(direct!=null)try{continuousServer=new OwnedTsServer(bindAddress,direct);}
+        catch(IOException unavailable){direct.continuousPort(0);}
         server.start();
     }
 
@@ -114,7 +120,44 @@ final class CaptionSideChannelHttpServer {
         }
     }
 
+    CaptionSideChannelHttpServer withPush(ContinuousPushService owner){this.push=owner;return this;}
+    private final class PushHandler implements HttpHandler {
+        public void handle(HttpExchange exchange)throws IOException {
+            String action=exchange.getRequestURI().getPath();
+            boolean menu="/v1/push/audio-menu".equals(action);
+            boolean status="/v1/push/status".equals(action)||menu;
+            if(!Arrays.asList("/v1/push/pipeline","/v1/push/reserve","/v1/push/status","/v1/push/buffer","/v1/push/rate","/v1/push/teardown","/v1/push/audio-menu","/v1/push/audio-select").contains(action)){
+                send(exchange,404,error("unknown_action"));return;
+            }
+            if(!(status?"GET":"POST").equals(exchange.getRequestMethod())){send(exchange,405,error("method_not_allowed"));return;}
+            String raw=exchange.getRequestURI().getRawQuery();
+            if(raw==null||raw.length()>4096){send(exchange,400,error("invalid_push_request"));return;}
+            try{
+                Map<String,String> q=parseQuery(raw);String result;
+                if(action.endsWith("/reserve")||action.endsWith("/pipeline"))result=push.reserve(
+                    (int)number(q.get("minimumKbps"),250,250,50000),
+                    (int)number(q.get("videoKbps"),4000,250,50000),DirectOutputOptions.from(q),action.endsWith("/reserve"),booleanValue(q.get("startupPolicy"),false));
+                else {
+                    String token=required(q,"token");
+                    if(menu)result=push.audioMenu(token);
+                    else if(action.endsWith("/audio-select"))result=push.selectAudioMenu(token,required(q,"menuGeneration"),
+                        number(q.get("requestId"),0,1,9007199254740991L),(int)number(q.get("index"),-1,0,31));
+                    else if(status)result=push.status(token);
+                    else if(action.endsWith("/teardown")){push.teardown(token);result="{\"revision\":1,\"stopped\":true}";}
+                    else if(action.endsWith("/rate"))result=push.rate(token,required(q,"generation"),
+                        number(q.get("requestId"),0,1,9007199254740991L),(int)number(q.get("videoKbps"),0,250,50000));
+                    else result=push.buffer(token,q.get("generation"),number(q.get("reportId"),0,1,9007199254740991L),
+                        number(q.get("bufferMs"),-1,-1,600000),booleanValue(q.get("buffering"),false),booleanValue(q.get("eligible"),false));
+                }
+                send(exchange,200,result);
+            }catch(IllegalArgumentException invalid){send(exchange,400,error("invalid_push_request"));}
+            catch(IllegalStateException unavailable){send(exchange,409,error("push_control_unavailable"));}
+            catch(Exception failed){send(exchange,502,error("push_control_failed"));}
+        }
+    }
+
     synchronized void stop() {
+        if(continuousServer!=null)continuousServer.close();continuousServer=null;
         if (server != null) server.stop(1);
         server = null;
         if (executor != null) executor.shutdownNow();
@@ -191,6 +234,10 @@ final class CaptionSideChannelHttpServer {
             }
             String captions = service.capabilitiesJson();
             String combined = captions.substring(0, captions.length() - 1) +
+                    ",\"continuousPushRevision\":"+(push==null?0:push.revision())+
+                    ",\"continuousPushStartupRevision\":"+(push==null?0:push.startupRevision())+
+                    ",\"pushPipelineRevision\":"+(push==null?0:push.pipelineRevision())+
+                    ",\"continuousPushAudioMenuRevision\":"+(push==null?0:push.audioMenuRevision())+
                     ",\"mimDirect\":" + direct.capabilitiesJson() +
                     ",\"directWatchRecovery\":{\"contractVersion\":1,\"available\":"+
                     (recovery !=null && recovery.available())+
@@ -211,13 +258,25 @@ final class CaptionSideChannelHttpServer {
                 int adaptiveMax=(int)number(query.get("videoKbps"),6000L,250L,50000L);
                 if(adaptiveMin!=0&&(adaptiveMin<250||adaptiveMin>adaptiveMax))throw new IllegalArgumentException("invalid_bitrate_range");
                 if(adaptiveMin>0&&!"transcode".equals(query.get("mode")))throw new IllegalArgumentException("adaptive_requires_transcode");
-                MimDirectSessionService.Session session = direct.create(
+                boolean startup=booleanValue(query.get("adaptiveStartup"),false);
+                if(startup&&adaptiveMin==0)throw new IllegalArgumentException("adaptive_startup_requires_range");
+                String delivery=query.get("delivery");
+                if(delivery!=null&&!"continuous-ts".equals(delivery))throw new IllegalArgumentException("invalid_direct_delivery");
+                MimDirectSessionService.Session session = "continuous-ts".equals(delivery) ? direct.createContinuous(
+                        required(query,"source"),required(query,"mode"),number(query.get("startMs"),0L,0L,14L*86400000L),
+                        query.get("deinterlace"),booleanValue(query.get("active"),false),adaptiveMin,adaptiveMax,startup,
+                        booleanValue(query.get("runtimeRateControl"),false),DirectOutputOptions.from(query),
+                        (int)number(query.get("bufferAheadMs"),0L,0L,20000L)) : startup ? direct.createAdaptive(
+                        required(query,"source"),required(query,"mode"),
+                        number(query.get("startMs"),0L,0L,14L*86400000L),query.get("deinterlace"),booleanValue(query.get("active"),false),
+                        adaptiveMin,adaptiveMax,query.get("hlsProfile"),booleanValue(query.get("runtimeRateControl"),false),DirectOutputOptions.from(query),
+                        (int)number(query.get("bufferAheadMs"),0L,0L,20000L)) : direct.create(
                         required(query, "source"), required(query, "mode"),
                         number(query.get("startMs"), 0L, 0L, 14L * 86400000L),
                         query.get("deinterlace"), booleanValue(query.get("active"), false),
                         (int)number(query.get("videoKbps"),6000L,250L,50000L),query.get("hlsProfile"),booleanValue(query.get("runtimeRateControl"),false),DirectOutputOptions.from(query),
                         (int)number(query.get("bufferAheadMs"),0L,0L,20000L));
-                if(adaptiveMin>0)direct.configureAdaptive(session.token,adaptiveMin,adaptiveMax);
+                if(adaptiveMin>0&&!startup&&delivery==null)direct.configureAdaptive(session.token,adaptiveMin,adaptiveMax);
                 send(exchange, 200, session.json());
             } catch (IllegalArgumentException invalid) {
                 send(exchange, 400, error(invalid.getMessage()));
@@ -289,10 +348,12 @@ final class CaptionSideChannelHttpServer {
             }
             try {
                 Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
-                MimDirectSessionService.Session session = direct.restart(
-                        required(query, "token"),
-                        number(query.get("startMs"), 0L, 0L, 14L * 86400000L),
-                        query.get("deinterlace"));
+                final boolean audio=query.containsKey("audioSelectionRevision")||query.containsKey("audioStreamIndex");
+                if(audio&&!"1".equals(query.get("audioSelectionRevision")))throw new IllegalArgumentException("audio_selection_revision_required");
+                long start=number(query.get("startMs"),0L,0L,14L*86400000L);
+                MimDirectSessionService.Session session = audio?direct.restartAudio(required(query,"token"),start,query.get("deinterlace"),
+                    (int)number(required(query,"audioStreamIndex"),-1L,-1L,8191L)):
+                    direct.restart(required(query,"token"),start,query.get("deinterlace"));
                 send(exchange, 200, session.json());
             } catch (IllegalArgumentException invalid) {
                 send(exchange, 404, error(invalid.getMessage()));
@@ -455,7 +516,7 @@ final class CaptionSideChannelHttpServer {
             try {
                 Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
                 String mode = query.get("mode");
-                if (mode != null && !("copy".equals(mode) || "transcode".equals(mode))) {
+                if (mode != null && !("copy".equals(mode) || "transcode".equals(mode) || StockDvdStreamService.MODE_WEB.equals(mode))) {
                     send(exchange, 400, error("invalid_dvd_mode")); return;
                 }
                 send(exchange, 200, StockDvdStreamService.statusJson(mode));

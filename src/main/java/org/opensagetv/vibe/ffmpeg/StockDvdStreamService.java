@@ -27,6 +27,16 @@ public class StockDvdStreamService {
     public static final String TRANSCODE_TRANSPORT_ID = "dvd_mim_transcode_v1";
     static final String MODE_COPY = "copy";
     static final String MODE_TRANSCODE = "transcode";
+    public static final int BROWSER_PROFILE_VERSION = 1;
+    /** Copy-only packaging of this profile must not be rewritten by global
+     * MIM "always" policy. No argument/path resolver or process owner here. */
+    public static String getBrowserRemuxExecutable() throws IOException {
+        java.nio.file.Path engine=RuntimePaths.detect().ffmpegExecutable;
+        if(!java.nio.file.Files.isRegularFile(engine)||!java.nio.file.Files.isExecutable(engine))
+            throw new IOException("Provider browser packaging engine unavailable");
+        return engine.toAbsolutePath().normalize().toString();
+    }
+    static final String MODE_WEB = "web";
     private static final long PROBE_CACHE_MILLIS = 30000L;
     private static volatile long lastProbeTime;
     private static volatile boolean lastAvailable;
@@ -46,13 +56,13 @@ public class StockDvdStreamService {
     }
 
     public StockDvdStreamService(String mode) {
-        this(MODE_COPY.equals(mode) ? COPY_TRANSPORT_ID : TRANSCODE_TRANSPORT_ID,
+        this(MODE_COPY.equals(mode) ? COPY_TRANSPORT_ID : MODE_WEB.equals(mode)?TRANSPORT_ID:TRANSCODE_TRANSPORT_ID,
                 mode, MODE_COPY.equals(mode) ? "mpegps" : "mpegts");
     }
 
     protected StockDvdStreamService(String transportId, String mode,
                                              String outputFormat) {
-        if (!MODE_COPY.equals(mode) && !MODE_TRANSCODE.equals(mode))
+        if (!MODE_COPY.equals(mode) && !MODE_TRANSCODE.equals(mode) && !MODE_WEB.equals(mode))
             throw new IllegalArgumentException("unsupported DVD stream mode");
         this.transportId = transportId;
         this.mode = mode;
@@ -124,9 +134,16 @@ public class StockDvdStreamService {
             // while still performing a pure stream copy.
             command.add("-f"); command.add("vob");
         } else {
-            command.add("-vcodec"); command.add("mpeg4");
+            command.add("-vcodec"); command.add(MODE_WEB.equals(mode)?"libx264":"mpeg4");
             command.add("-b:v"); command.add(videoBitrate);
-            command.add("-acodec"); command.add("copy");
+            command.add("-acodec"); command.add(MODE_WEB.equals(mode)?"aac":"copy");
+            if(MODE_WEB.equals(mode)){
+                command.add("-b:a");command.add("192k");command.add("-ac");command.add("2");
+                command.add("-bf");command.add("0");command.add("-g");command.add("15");
+                command.add("-force_key_frames");command.add("expr:gte(t,n_forced*0.5)");
+                command.add("-mpegts_start_pid");command.add("256");
+                command.add("-muxdelay");command.add("0");command.add("-muxpreload");command.add("0");
+            }
             command.add("-c:s"); command.add("dvbsub");
             command.add("-f"); command.add("mpegts");
         }
@@ -143,7 +160,7 @@ public class StockDvdStreamService {
             SessionStatus status = registerStatus(mode, transportId);
             DvdSessionIni policy = null;
             try {
-                policy = DvdSessionIni.create(paths);
+                policy = DvdSessionIni.create(paths,MODE_WEB.equals(mode));
                 builder.environment().put("SAGETV_FFMPEG_MIM_INI", policy.path.toString());
                 return new Session(OwnedProcessStop.start(builder), status, policy);
             } catch (IOException failure) {
@@ -361,6 +378,8 @@ public class StockDvdStreamService {
         public int[] getSourceSubpictureIds() throws IOException {
             return sourceSubpictures.snapshot();
         }
+        /** Input order is the order of -map 0:a?, not a guessed dense DVD ordinal. */
+        public int[] getSourceAudioIds() throws IOException { return sourceSubpictures.audioSnapshot(); }
 
         public void closeInput() {
             if (inputClosed) return;

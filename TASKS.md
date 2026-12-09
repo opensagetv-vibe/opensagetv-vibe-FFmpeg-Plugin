@@ -1,5 +1,46 @@
 # OpenSageTV Vibe FFmpeg Plugin tasks
 
+PUBLISH-002 (Web owner),2026-12-09: user authorizes0.1.42 beta publication with
+MIM0.4.40 dependencies. Package/provider version identity is aligned to42;
+revalidate stock-JAR contracts, launchers and deterministic complete packages.
+Existing physical qualification retains its exact scope; no paused Mesa claim.
+
+FFMPEG-WIN-004 is scoped complete2026-12-09; see artifacts/results/FFMPEG-WIN-004/RESULT.md
+and parent STOCK-015 for exact acceptance, builds, final preservation and limits.
+
+FFMPEG-AMD-LINUX-001 is scoped complete2026-12-08: see artifacts/results/FFMPEG-AMD-LINUX-001/RESULT.md
+and parent STOCK-013 for installed builds, actual affected consumer/output
+proof and final preservation. Explicit unsupported/unexplained observations
+remain non-PASS; no other-card/platform, Pro or publication inference.
+
+FFMPEG-AMD-WSL-002 is scoped complete: qualified profile/native output,
+15s capability-only cold discovery, actual Non-Pro/browser consumers, final
+portable-package diagnostic and preservation pass. See its ledger/result;
+ordinary status remains7s and explicit fixed/switching fallback is preserved.
+
+FFMPEG-AMD-WIN-002 is scoped complete; its ledger/result records qualified
+native HLS/Push control. Native HTTP/WS in-place is not newly advertised.
+
+FFMPEG-AMD-WIN-001 is scoped complete: native AMF first, then separate WSL
+VAAPI provider/Non-Pro/browser qualification and213141Z final preservation.
+Driver/in-place limitations remain explicit, not all-hardware PASS. See ledger
+and parent STOCK-012 compact result; no Pro update or publication.
+
+FFMPEG-INTEL-WIN-001 is scoped complete; native APIs/output/rates and actual
+recorded/growing Non-Pro/browser consumers retain explicit hardware/fallback
+scope in the owning MIM-INTEL-WIN-001 result. Stock36/engines/settings/setup
+and final zero owners/tuner/power-task restoration verify. Unsupported GPU
+and older-browser failure rows are not PASS; no Core/Pro/WSL/release change.
+
+PUSH-STOP-001 is scoped complete in the ledger. Exact installation/final audit:
+artifacts/results/PUSH-STOP-001/. Consumer comparison and preserved boundaries:
+../opensagetv-vibe-android-client/artifacts/results/TRANSPORT-017/RESULT.md.
+
+PUSH-START-001 is scoped complete in its ledger and Android
+artifacts/results/TRANSPORT-014/RESULT.md. DIRECT-TS-001/ADAPT-004 are also
+scoped complete with independent Android007-016/009 consumer proof, not an
+automatic browser/other-platform PASS. Exact bounds stay in the ledger/results.
+
 > **Pre-commit task maintenance:** Immediately before every repository commit, move
 > completed `[x]` items out of active sections and into
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
@@ -14,6 +55,52 @@ Historical Windows `.185` non-DVD validation remains recorded in
 the explicitly requested MIM-WIN-001 qualification recorded below.
 
 ## Active tasks
+
+FFMPEG-WIN-002 is scoped complete in its ledger/results. Do not replay its
+completed Windows/Non-Pro/browser rows for unrelated future work.
+
+FFMPEG-NVENC-003 is scoped complete: unchanged installed provider passes
+extended owners/output/growing/load/admission and actual consumers. Loader
+defects stay client-side; see owning results/ledger for exact boundaries.
+
+FFMPEG-NVENC-002 is scoped complete; optional capability/native confirmation,
+settings diagnostic and affected actual consumers pass. See its ledger/results.
+
+ADAPT-006 is scoped complete on normal-manager stock232063925/JAR39f7299c,
+with native/INI/stock20 unchanged. Actual Chrome and Non-Pro Media3 confirm
+seven healthy2000-to8000 steps; WebKit and legacy Exo pass the third change.
+Separate pressure/seek/pause/restoration gates and failure-budget negatives
+pass to their recorded scopes. See results/ADAPT-006/RESULT.md; no Pro175,
+physical WAN/all-vendor qualification or publication.
+
+PUSH-AUDIO-002 is scoped complete in the ledger/results. Exact source-load menu,
+single encoded output and actual Non-Pro consumers pass; Pro175 is unchanged.
+
+STARTUP-CACHE-001 is qualified and installed on stock232; see its ledger and
+artifacts/results/STARTUP-CACHE-001. No source metadata cache or persistent
+worker route was added. Preserve independent remaining commissioning below.
+
+Selected-audio AUDIO-SELECT-001 is scoped complete in the ledger, with
+independent Android AUDIO-007 and Web WEB-140 consumer evidence. Native delivery
+and shared startup-policy parent acceptance below remains independent work.
+
+
+
+DVD-WEB-001 is scoped complete; additive browser service, public packaging
+capability and stock232 consumer proof are in the ledger and its compact result.
+
+ADAPT-003 / WEB-139 and ADAPT-002 are ledger-complete to their recorded Java
+policy/Web consumer scopes. Preserve remaining platform/network/non-repeatable
+limits and Android's explicit future-task hold; a shared provider is not native
+client integration or device certification.
+
+TRANSPORT-005 affected package/stock232 qualification is ledger-complete;
+see artifacts/results/TRANSPORT-005/RESULT.md. Independent platform/vendor
+boundaries and MIM-STOCK-001 below remain, not new failures of that scope.
+
+TRANSPORT-003's requested Linux/Non-Pro scope is complete in the ledger and
+artifacts/results/TRANSPORT-003. Keep the qualified QSV completed-file boundary;
+unsupported callers retain fixed-rate Push. No broad vendor/live certification.
 
 MIM-PROBE-001 affected Linux/Non-Pro qualification is complete in the ledger
 and artifacts/results/MIM-PROBE-001. Preserve independent platform/vendor
@@ -78,6 +165,364 @@ No active MIM-DIRECT-005 commissioning work remains. Release packaging and
 publication remain separately gated by WORKFLOW.md.
 
 ## Checklist change ledger
+
+- [x] **FFMPEG-WIN-004 — RTX2060 Windows172 affected runtime integration.**
+  Parent MIM-WIN-004: normal-manager current MIM40/optional Web dependencies,
+  preserve engine/authoritative INI/stock and rollback. Verify loaded versions,
+  actual native bitrate diagnostic, requested/actual hardware, source audio/
+  captions and affected native/WSL consumers. Native first; safe site-Off and
+  final settings/activity guards. No175/232/Pro/publication.
+  Completed2026-12-09 to the recorded scope.
+  Scoped complete2026-12-09: native Windows172 first, then dedicated NVIDIA
+  WSL113; supported Non-Pro1259/Chromium/WebKit recorded/growing/source/audio/
+  caption/seek/pause and same-process packet-rate gates pass. Final native37/
+  Linux20 stock, current215 preferences, settings, exact tuner and exclusive WSL
+  ownership verify. Old unused image and finite awake lease retired; permanent
+  plan/WSL keeper preserved. D3D12/VAAPI failures and unexplained host/browser
+  observations remain non-PASS. No Core/Pro175/232/publication change.
+  Evidence: artifacts/results/FFMPEG-WIN-004/RESULT.md and parent STOCK-015/QUALIFICATION.json.
+
+
+- [x] **FFMPEG-AMD-LINUX-001 — Native Linux225 RX5500 provider integration.**
+  Parent STOCK-013/MIM-AMD-LINUX-001: exact engine/driver/device capability,
+  real installed hardware/settings bitrate diagnostics, native same-process
+  output or honest fixed/switching fallback, selected audio and captions,
+  all supported Non-Pro/browser routes and safe Off/old-provider behavior.
+  Update only through normal manager, preserve authoritative INI/protected20,
+  restore borrowed settings and independent idle. No WSL proof inheritance.
+  Completed2026-12-08 to the recorded native225/RX5500 scope. Final40 stock
+  hashes, INI/engine/settings, exact tuner3 release and idle pass; compact
+  results retain MIM40 source-frame proof and explicit browser observations.
+  Raw completed captures retired recoverably; no Core/Pro/publication change.
+
+- [x] **FFMPEG-AMD-WSL-002 — Qualified VAAPI native-rate integration.**
+  Completed2026-12-08: manager110534/MIM38 portable3774, exact RX5500/Mesa
+  profile, actual5964→1995→2493kbps settings output/same encoder/clean decode,
+  Non-Pro1259 and Chrome/WebKit consumers, site-Off and final stock/settings/
+  ownership restoration pass. Actual8s cold capability regression and full
+  provider suite pass; status remains7s, no ordered-command replay. See
+  artifacts/results/FFMPEG-AMD-WSL-002/RESULT.md/EVIDENCE.json and parent result.
+  Unsupported GPU/filter paths remain explicit; no Core/Pro/publication.
+
+- [x] **FFMPEG-AMD-WIN-002 — Native AMF runtime-control integration.**
+  Completed2026-12-08, parent MIM-AMD-WIN-002: manager005516/MIM37, exact
+  native property+progress ACK, settings diagnostics, eight Non-Pro rows,
+  real slow-link and Chromium/WebKit HLS pass; old-engine/site-Off fallback,
+  stock38/INI/boot/plan and original exclusive WSL ownership preserved.
+  See artifacts/results/FFMPEG-AMD-WIN-002/RESULT.md; no Core/publication claim.
+
+- [x] **FFMPEG-AMD-WIN-001 - Qualify installed RX5500 provider on .176.**
+  Parent MIM-AMD-WIN-001/STOCK-012; native Windows completed first, stock38
+  protected. Normal-manager native MIM35 and Linux1925/MIM36 with actual
+  AMF/D3D12 versus WSL VAAPI output/filter/audio/CC and safe unsupported settings
+  qualify supported Non-Pro040/041 and Chrome/WebKit164 routes. Actual rate
+  experiments do not show AMF/VAAPI reduction; in-place stays disabled and HLS
+  switching is separately proven. Real growing/remote/three-seek/HDMI/EOF and
+  final213141Z stock20/native38/runtime/INI/WAR/tuner/zero owners pass. Engines
+  and live INI unchanged; no raw plugin seeds/Core/Pro/publication or inferred
+  other-vendor result. Parent artifacts/results/STOCK-012/RESULT.md and owning
+  MIM-AMD-WIN-001/MIM-AMD-WSL-001 results retain exact scope and limits.
+
+- [x] **FFMPEG-INTEL-WIN-001 - Native185 Intel installed-provider qualification**
+  (2026-12-07). Parent MIM-INTEL-WIN-001. Exact provider.38/MIM.33, normal-manager
+  installation and bounded MCP hardware diagnostic, both Intel adapters' native
+  output/API distinctions, encoding/fallback/rate evidence and affected recorded
+  consumers retain their qualified scope. Actual approved tuner3 growing capture
+  adds four Non-Pro/12 seeks and six successful Chrome/WebKit delivery rows.
+  Older Chromium153 WS fallback remains non-PASS; QSV production in-place control
+  remains unavailable, not inherited from external H264 feasibility. Final
+  080108Z setup/tuner/zero owners,080112Z stock36/engines/effective INI and
+  080238Z owned-task/power release verify. See owning native RESULT.md and
+  CONSUMER_SUMMARY.json; no stock Core/engine/Pro/other-server/publication change.
+
+- [x] **FFMPEG-FALLBACK-001 - Select stock FFmpeg before launching disabled MIM.**
+  Parent STOCK-011/FFMPEG-WSL-001. Actual stock Fixed sends zero bytes with
+  general.enabled=false: bridge still starts MIM, which returns78. The client
+  cannot select the server executable through the stock Fixed protocol; ordinary
+  Pull is not equivalent transcoding. Fix the plugin-owned Linux/Windows bridge
+  selection before spawning, preserve argv/stock bytes and propagate any started
+  MIM failure without replay. Require real process routing/disabled/partial/INI
+  override tests, normal-manager installation, actual Non-Pro stock fallback and
+  affected Windows acceptance; no Core or stock FFmpeg replacement.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **FFMPEG-WSL-001 - Stock Windows-hosted Linux Docker GPU integration.**
+  Parent STOCK-011/MIM-WSL-001. Normal-manager Linux runtime installation,
+  capability checks for NVENC/NVDEC versus D3D12 VAAPI, backend/settings diagnostics,
+  buffer adaptation/seek/CC and honest per-path fallback. Preserve stock Core,
+  native Linux compatibility and all unaffected server/user settings. Qualify
+  actual Non-Pro and Chromium/WebKit output, not only native probes.
+  Active dependency correction: healthy low-latency in-place output held only
+  3-4s ahead and was rejected by the shared5s handoff gate. Optional same-encoder
+  readiness now requires >1s real fresh output; switching/older callers retain
+  >5s and all ownership/failed/stale/pause guards. Full provider tests pass;
+  Actual recorded Non-Pro HLS/Push same-encoder down/up passes with provider
+  cbb53a7b/MIM0.4.29; later0.4.30 only changes explicit Linux growing caption
+  decode policy. Growing NVDEC/NVENC/CC/HDMI passes under MIM-WSL-002. MCP
+  installed hardware-test job control now replaces diagnostic UI clicking.
+  Remaining parent VAAPI/delegate/filter/fallback/restoration rows stay open.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **FFMPEG-WIN-003 - Qualify Windows growing Push update.** Parent
+  MIM-WIN-003. Deliver the externally qualified0.4.28 wrapper through the normal
+  plugin manager with complete unchanged launcher/JAR packages; verify protected
+  stock/engine/INI bytes, exact generation and affected Non-Pro/browser consumers.
+  Do not infer broadcast-live or HEVC adaptive negotiation from external proof.
+  Manager045854 installed0.4.28 with protected stock/engines/INI unchanged.
+  Deterministic cooldown queue regression/full native suite/both wrapper builds
+  pass; fresh post-fix broadcast051529Z verifies1000->750->900 queue race,
+  same encoder/new frames,10s/25s seeks/CC/pause. Growing-startup052432Z and
+  independent053909Z stock/idle/site/settings audit pass. Parent's remaining
+  browser investigation/affected acceptance remains open; no blanket closure.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **FFMPEG-WIN-002 - Windows negotiated NVENC rate / Transcoded Push.**
+  Completed2026-12-06, parent MIM-WIN-002. Normal-manager226021627/MIM0.4.26,
+  qualified Windows/NVENC revisions, exact live generation and old/dead/stale
+  refusals, shared identity-bound capability cache, synthetic settings6010/
+  2006/2503kbps, full provider/native/package and actual Android036/Web160
+  rates/A-V/CC/seek/source/EOF pass. Original files/engines/INI,214 preferences,
+  site/power and pcuser storage preserved; independent zero-owner final audit.
+  Local incomplete-catalog launcher removal was corrected by a complete manager
+  update, not binary copying. Results/FFMPEG-WIN-002; no publication/Pro/Core fix.
+
+- [x] **FFMPEG-NVENC-003 - Concurrent/live/recovery NVIDIA provider gates.**
+  Owning MIM003's five current225 tests pass, with actual Web158/Non-Pro034
+  independent owners/rates/seeks/recovery and bounded4-lease/fifth409 refusal.
+  Existing083701/MIM0.4.25 and negotiation/fallback stay unchanged; discovered
+  Web/Android loader defects are fixed there. Final stock20/exact provider/
+  engines/INI/healthy/zero-resource and settings/power restoration pass.
+  Generated growing input not new tuner; external HEVC not production adaptive
+  exposure. No Pro175/232/Windows/phone/other GPU/release. See results/FFMPEG-
+  NVENC-003 and linked owning measurements/retirement; no repeated matrices.
+
+- [x] **FFMPEG-NVENC-002 - Negotiate and verify in-place NVIDIA bitrate control.**
+  MIM-NVENC-002 measured external proof precedes normal-manager225083701.
+  Qualified optional Linux H264 NVENC, actual encoder pin/custody, native
+  avg+max/progress acknowledgement and failure/old-provider/QSV regression
+  cases; full Java8/service/HTTP/launcher/package pass. Settings diagnostic
+  measures6043/2008/2515kbps with same process; Web157 and Android033 confirm
+  actual down/up/A-V/captions/seek. Final stock20/engines/INIs/idle unchanged,
+  site opt-in/preferences restored. No Core/Pro/Windows/live/all-GPU/publication
+  claim. Exact builds/evidence/boundaries: results/FFMPEG-NVENC-002/RESULT.md.
+
+- [x] **FFMPEG-DEINT-001 - Pair corrected software-frame runtime.**
+  Dependency MIM-DEINT-001/STOCK-009. Pair development0.4.24; deterministic
+  Linux/Windows plugin packages/manifests pass. Wrapper-only normal manager
+ 225034317 loads69bac27c, preserving Java9a5577a1/stock20/engines/default/live
+  INI. Runtime53 guards/eight real pixel cases and Non-Pro classic three seeks/
+  Pause/Play/HDMI/CEA/audio pass. Local rebuilt Javaac5343ea is not deployed;
+  installed active-file growing CPU/YADIF/NVENC pixels also pass, with finite
+  exit/cleanup and no tuner/configuration/image package changes;
+  no new Java/API or Windows physical/publication claim. Exact result:
+  ../opensagetv-vibe-ffmpeg-mim/artifacts/results/MIM-DEINT-001/RESULT.md.
+
+- [x] **FFMPEG-NVENC-001 — installed stock225 qualification (2026-12-04).**
+  Parent STOCK-008 / native MIM-NVENC-001. Manager0.1.36.20261204.213235 loads
+  MIM0.4.23; package/native contracts and actual provider/Non-Pro/both-host-
+  browser GPU/A/V/caption/seek/EOF/adaptive-recovery/fallback gates pass.
+  Protected20 and engine pins unchanged. Existing normal plugin setting
+  qualifies live/growing GPU decode on this RTX2060; not a global default.
+  NVENC in-place remains unavailable, no Windows/P400/AMD/iPhone claim or
+  publication. See artifacts/results/FFMPEG-NVENC-001/RESULT.md and parent.
+
+- [x] **ADAPT-006 - Healthy ramp beyond two successful stream switches.**
+  Completed2026-12-03 to Linux/host/Non-Pro scope. Shared policy and each
+  Direct/Web/Android custody owner replenish only confirmed successes, not
+  cooldown/one-pending/ceiling/consecutive-failure bounds. Failed-before8000!=3100
+  and full suite/virtual switching+in-place/negative cases pass. Normal-manager
+  Java-only063925/JAR39f7299c installs with stock20/native/INI preserved. Actual
+  Chrome/Non-Pro Media3 reach8000 in seven steps; independent Chrome fresh
+  packets8097.604kbps/GPU. WebKit/legacy Exo third change, both-client pressure,
+  pause/seek/saved-state restoration pass independently in WEB-152/TRANSPORT-030.
+  Preserve Web observer/extraction/startup distinctions and actual shaped-LAN
+  limits; no physical Safari/VPN, Pro175, all-vendor or publication claim.
+  Workspace order reviewed625; focused settings acceptance precedes matrices.
+
+- [x] **PUSH-AUDIO-002 - Owned Transcoded Push source menu for Android.**
+  AUDIO-008/009/VCE-028 dependency. Optional revision1 exact lease/load menu and
+  idempotent index selection retain one encoded output and existing Core custody.
+  Full source/menu/stale/wrong-owner/duplicate/retirement/refusal suite and actual
+  Non-Pro Media3/legacy HDMI1000/440Hz, STV agreement, seek/source reset/disabled
+  fallback pass. Normal-manager stock232124920/JARaa4b09c5; protected20/real
+  engines/INI/Web unchanged, final0activity/known encoders/provider sessions.
+  No Core/native/MCP playback dependency, Pro175 change or publication. See
+  artifacts/results/PUSH-AUDIO-002/RESULT.md.
+
+- [x] **ADAPT-005 - Preserve healthy paced-rate memory across seeks.**
+  Exact7527->6746ms healthy trace plus acute/repeated-pressure/buffering
+  negatives and full provider tests pass; bitrate decision/cooldown/minmax
+  unchanged. Web142 actual two-engine2Mbps/100ms1250 retention and measured
+  same-PID encoded down/up pass independently. Native029 Non-Pro1222/provider
+  092800/JAR959ad3af now passes HLS2Mbps/100ms1250 retained seek and Push800kbps
+  automatic down550/up600/safe seek, protected20/settings/network restoration.
+  Detailed native scope: sibling Android artifacts/results/TRANSPORT-029/.
+
+- [x] **PUSH-AUDIO-001 - Negotiated single-source audio for stock Push.**
+  AUDIO-008/VCE-027 typed exact-profile/canonical-source/ordinal bridge is
+  qualified on Non-Pro1222/stock232092800/JAR959ad3af with native1780876e.
+  Register only after successful service start; start/refresh/disable/failure/
+  Stop regression, full suite and package checks pass. One encoded output,
+  actual HDMI440Hz, retained seek, source reset, disabled fallback and stock20/
+  settings restoration pass. Ownership guards remain; no Core/engine changes.
+  Detailed consumer proof: ../opensagetv-vibe-android-client/artifacts/results/AUDIO-008/.
+  Other native player selection remains AUDIO-009, not provider scope.
+
+- [x] **STARTUP-CACHE-001 - Identity-bound, single-flight capability cache.**
+  Completed2026-12-02: valid per-runtime-owner positive snapshots no longer
+  expire30s; cold queries are single-flight, sparse older JSON preserved,
+  forced/engine/probe/INI/marker changes invalidate and errors retry boundedly.
+  Full provider/focused identity/concurrency tests, normal-manager232013600/
+  JAR835f5ab0 readback and actual Non-Pro1215/host browser controls pass.
+  Controlled31.1s calls385/403ms/four native starts become49-95ms/zero.
+  Stock20/engines/INI preserved; independent final idle/sitefalse/worker0 audit.
+  No native metadata cache or universal startup claim. Compact results:
+  artifacts/results/STARTUP-CACHE-001/RESULT.md; Android021/022 own consumers.
+
+- [x] **PUSH-STOP-001 - Optional obsolete-Push shutdown qualification.**
+  Parent Android017/native MIM-PUSH-STOP-001. Exact Linux numeric revision1
+  adds private disposable-output hint; old/missing/Windows capabilities retain
+  existing profile. Native qualified boundary preserves stock source lifetime.
+  Provider negatives/full suite/source contracts and normal-manager stock232
+  0.1.36.20261202.003523/JARaae2c90d/MIMfd30c2cf readback pass. Current Non-Pro
+  1214 both Exo/GSY delegates, audio/CEA/forward/back/pause/EOF and independent
+  host HLS Chrome/WebKit pass. Final stock20, engines/INI/sitefalse and0activity/
+  producers/sessions verify in artifacts/results/PUSH-STOP-001/. No universal
+  startup improvement, persistent integration, Windows runtime or publication.
+
+Completed2026-12-01: original acceptance/context retained below.
+Scoped results and exact provenance: ../opensagetv-vibe-android-client/artifacts/results/TRANSPORT-009/RESULT.md.
+Actual native consumers, protocol/ownership/strict negatives and shared startup/
+pressure source lifecycle pass. Preserve platform/physical-VPN/closed-file limits;
+rejected1212 reconnect is not adopted. No publication or stock-file replacement.
+
+- [x] **DIRECT-TS-001 - Optional bounded native HTTP/WebSocket TS delivery.**
+  Android TRANSPORT-007/008/009 dependency: existing Direct service exposes
+  HLS artifacts only; the browser bridge's MSE/JS/socket owner is not a native
+  Android transport. Reuse this service's source authorization, producer,
+  captions, clocks, cleanup and shared controller. One2MiB retained-byte owner,
+  isolated bounded I/O workers/deadlines, exact-offset same-producer HTTP
+  takeover, optional WS and explicit strict/range/retired errors. No Core,
+  mandatory Web/MCP or second encoder. Scoped qualification complete; no publication.
+
+- [x] **ADAPT-004 - Expose shared startup/seek policy to native Android.**
+  Dependency Android TRANSPORT-010: current public Direct API only accepts an
+  initial rate equal to its ceiling; Android cannot invoke the existing shared
+  controller's conservative seed/recent safe-rate policy. Add optional negotiated
+  adaptiveStartupRevision1 with immutable min/max, owner-scoped controller and
+  pre-launch ceiling; old callers/Copy/plain Fixed retain behavior. Verify range,
+  missing policy, startup/seek/pressure-reduced-rate, stale/Stop/caption cleanup,
+  provider tests and affected Non-Pro playback. No Core/native/shared-INI change.
+
+
+- [x] **PUSH-START-001** (2026-12-01): explicit capability/opt-in, bounded
+  shared seed/source-generation memory and atomic reduction custody pass full
+  provider/native tests, normal-manager210427/JAR05d665f4 and actual Non-Pro
+  Media3/legacy startup1000, reduction/seek250, recovery300 and source reset1000.
+  Independent SDK receipts verify actual rates, not only planned status. Stock20,
+  four engines/live INI preserved. Android results/TRANSPORT-014 own compact
+  evidence, corrected secondary-output defect and exact platform boundaries.
+
+- [x] **AUDIO-SELECT-001 - Shared selected-audio-only output contract.**
+  Completed2026-12-01 with Android AUDIO-007 / Web WEB-140. Client decoder
+  selection cannot remove the proven extra server encode from `0:a?`; this
+  owning provider therefore exposes optional revision1 bounded source inventory
+  and exact-index/default/language selection. Map only that source, use its
+  Source codec/bitrate, pin seek/quality identity and refuse invalid explicit
+  changes before retiring playback. Older callers/unnegotiated Copy remain.
+  Full policy/lifecycle suite, actual one-AAC first1000Hz/second440Hz/retained
+  seek output and reduced matching mux rate pass. Android1206 four affected
+  player variants/three delivery paths, normal audio menu, paused seeks and
+  HLS/WS in-place selection retention pass; independent Chrome/WebKit16 stages
+  pass. Normal-manager232175507/0313bb11 and final20stock/runtime/INI/settings/
+  sitefalse/activity0 verify. No Core/stock-FFmpeg/native/INI replacement,
+  physical Safari/Windows/Pro/publication or overall transport/rate-floor PASS.
+  Compact consumer evidence: ../opensagetv-vibe-android-client/artifacts/results/AUDIO-007/RESULT.md
+  and ../opensagetv-vibe-WebClient-Plugin/artifacts/results/WEB-140/RESULT.md.
+
+- [x] **DVD-WEB-001 - Browser-compatible stock DVD transform (WP15-002/VCE-026).**
+  Completed2026-12-01: finite typed H.264/AAC TS profile, bounded physical audio
+  input identities and existing SPU/DVB map; MIM/process/private-INI lifetime
+  reused. Fixed public modern-engine capability prevents global MIM always
+  policy from encoding Web packaging again; mode=web status supported. Full
+  provider/source suites, mode=always/missing-engine/identity/lifetime negatives
+  and final actual stock232 Chrome/WebKit18 each pass. Original modes, engines,
+  shared INI and20stock files unchanged; manager145606/JARe3dbea0e, final0.
+  Scope/evidence: artifacts/results/DVD-WEB-001/RESULT.md; parent Web WP15-002.
+  No Core/native,175/Pro/Windows/Android change or publication. Acceptance:
+  actual packets/inventories/backward compatibility, no second video encoder.
+
+- [x] **ADAPT-003 - Preserve recent pressure across low-buffer segment refills.**
+  Completed2026-12-01, parent WEB-139. Prompt reports exposed pressure forgotten
+  on every brief low refill. Preserve recent proven pressure below5s; healthy
+  reserve/10s quiet clears it. No invented pressure, bandwidth estimate or
+  changed min/max/cooldown/ownership/override/handoff bounds. Fail-before segment
+  regression and full existing provider/Direct/HTTP/launcher/source suites pass.
+  Normal-manager stock232120923/JAR744d8db1 changes only controller.class;
+  independent idle restart/readback and20stock/native/INI unchanged. Actual Web
+  Chrome/WebKit2Mbps up1250/retained seek and800kbps allowed-min250 down300/
+  stable-tail/seek/CEA/Pause/EOF pass. Initial rebuffering/overhead and host proxy
+  limits explicit; no universal VPN guarantee or silent saved-floor reduction.
+  Final opt-in false/activity+encoders0. Android011/012/010 remain planned, not
+  implemented/device-qualified. See artifacts/results/ADAPT-003/RESULT.md and
+  parent Web compact results/retirement; no Core/native/Pro/175/185/publication.
+
+- [x] **ADAPT-002 - Optional shared remote-start and seek-rate memory policy.**
+  Completed2026-12-01, parent WEB-138. Optional pure Java startupPolicyVersion1
+  chooses a min/max-bounded seed and recent healthy same-source seek memory.
+  Three healthy samples/120s age/clock/pressure guards, ineligible/unknown/
+  paused/test-override learning negatives, source/range/epoch isolation and
+  original drain/recovery/cooldown/handoff/override suites pass. Existing
+  observe advice and older callers are unchanged; no duplicated client policy,
+  bandwidth requirement or native/Core/INI change. Normal-manager stock232
+  0.1.36.20261201.103434/JAR13cb4e86 changes only BufferAdaptiveController.class;
+  independent idle restart/runtime readback,20stock/native/INI/final0 verified.
+  Web real-media same-process1000->1250/4000ceiling and retained seek pass both
+  constrained host engines.800kbps downshift is not smooth-playback proof;
+  WEB-139 retains timing/feedback investigation. Android007/008/009 remain
+  explicitly PLANNED_USER_HOLD / NOT_STARTED. See artifacts/results/ADAPT-002
+  and parent Web results; no publication/physicalVPN/Pro/175/Windows claim.
+
+- [x] **TRANSPORT-005 - Package qualified caption-safe Push GPU runtime.**
+  Optional pushPipelineRevision1 public-quality lease works independently of
+  runtime bitrate opt-in; profile-only rate mutation refuses. Native bounded
+  caption wait fixes reproduced replacement-before-FLUSH handoff without Core,
+  stock FFmpeg, INI or engine changes. Normal manager0.1.36.20261201.012642/
+  JAR68d59fdb and Linux3c199975 read back on stock232;20protected files unchanged.
+  Full provider/native suites and Android1197 Non-Pro Media3/VAAPI, Exo/QSV,
+  GSY Auto Push seek/caption/GPU rows plus HLS/HDMI pass.211prefs/CC/power/
+  sitefalse restore; final activity/provider0. Requested Pro install completed
+  separately with explicit unqualified full-settings checksum comparison.
+  See compact result and Android TRANSPORT-005. No publication/175 server
+  change/Windows runtime/live/WAN/all-vendor claim; order573 reviewed.
+
+- [x] **TRANSPORT-003 - Optional continuous Push custody and adaptation.**
+  Linked Android task required public stock named-quality profiles, bounded
+  per-connection ownership, exact-generation ACK and shared buffer controller;
+  no Core/INI/shared-encoder mutation or implicit HLS, stale/ambiguous/duplicate
+  refusal and teardown/actual media tests before qualification. Completed on
+  manager0.1.36.20261128.054053/JAR20dbbfc5,104 matching entries, stock20 unchanged.
+  Full Java tests and six affected Non-Pro1195 rows pass; same-process QSV rate
+  output measured, disabled-site fixed-rate fallback honest. Restore stock -ac2
+  default fixes first AAC PCE failure. Usable-QSV/default-status-dir guards and
+  fail-closed generation checks pass.211prefs/sitefalse/power restore; final
+  activity/producer/auth0. See compact result and linked Android validation.
+  No Pro/175/Windows mutation, all-vendor/live/WAN claim or publication.
 
 - [x] **PUBLISH-001 provider preparation (2026-11-26).** Explicit user
   authorization; full Java/service/HTTP/launcher tests pass against the stock

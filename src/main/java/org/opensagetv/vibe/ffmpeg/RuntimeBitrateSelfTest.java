@@ -30,21 +30,23 @@ public final class RuntimeBitrateSelfTest {
         status();
         if(result.contains("\"state\":\"PASS\""))return "PASS - measured down/up; see report";
         if(result.contains("\"state\":\"FAIL\""))return "FAIL - see report";
-        return running?"Running synthetic QSV test":"Not run";
+        return running?"Running synthetic hardware test":"Not run";
     }
     public static String reportPath(){status();return reportPath;}
     public static synchronized String start()throws Exception{
         status();
         if(running)throw new IllegalStateException("bitrate_test_already_running");
         final RuntimePaths paths=RuntimePaths.detect();
-        if(paths.windows)throw new IllegalStateException("bitrate_test_linux_qsv_only");
+        if(!RuntimeBitrateControl.platformQualified(paths,new MimRuntime(paths).capabilities(false).json))throw new IllegalStateException("bitrate_test_platform_unqualified");
         Object capability=new MimRuntime(paths).capabilities(false).json.get("runtimeBitrateControlRevision");
         if(!(capability instanceof Number)||((Number)capability).doubleValue()!=1.0)throw new IllegalStateException("runtime_test_requires_new_mim");
         requireIdle(paths);
-        running=true;result="{\"state\":\"running\",\"encoder\":\"h264_qsv\",\"maximumSeconds\":125}";
-        Thread worker=new Thread(()->run(paths),"vibe-runtime-bitrate-self-test");worker.setDaemon(true);worker.start();return result;
+        final String backend=RuntimeBitrateControl.backend(new MimRuntime(paths).capabilities(false).json);
+        if(backend.isEmpty())throw new IllegalStateException("bitrate_test_qualified_hardware_unavailable");
+        running=true;result="{\"state\":\"running\",\"encoder\":\"h264_"+backend+"\",\"maximumSeconds\":125}";
+        Thread worker=new Thread(()->run(paths,backend),"vibe-runtime-bitrate-self-test");worker.setDaemon(true);worker.start();return result;
     }
-    private static void run(RuntimePaths paths){
+    private static void run(RuntimePaths paths,String backend){
         Path dir=null;Process owned=null;long began=System.nanoTime();
         final Deque<String> logTail=new ArrayDeque<String>();
         try{
@@ -52,7 +54,7 @@ public final class RuntimeBitrateSelfTest {
             dir=Files.createTempDirectory(paths.runtimeDir.resolve("cache/runtime-rate-tests"),"owned-");
             Path ini=dir.resolve("test.ini");Files.copy(paths.ini,ini);
             IniDocument settings=IniDocument.load(ini);
-            settings.set("general","enabled","true");settings.set("hardware","backend","qsv");
+            settings.set("general","enabled","true");settings.set("hardware","backend",backend);
             // Test encoder reconfiguration, not inherited deinterlacing or
             // decoder policy. QSV's automatic VPP can double even progressive
             // synthetic60fps to120fps and invalidate the measurement oracle.
@@ -65,7 +67,7 @@ public final class RuntimeBitrateSelfTest {
             settings.set("status","directory",dir.resolve("status").toString());
             settings.set("closed_captions","preserve_a53cc","false");settings.saveTo(ini);
             capture(Arrays.asList(paths.ffmpegExecutable.toString(),"-hide_banner","-loglevel","error","-nostdin",
-                "-f","lavfi","-i","testsrc2=size=1280x720:rate=60","-t","6","-an","-c:v","mpeg2video","-q:v","2",
+                "-f","lavfi","-i","testsrc2=size=1280x720:rate=60","-t","6","-an","-c:v","mpeg2video","-g","1","-bf","0","-q:v","2",
                 "-y",dir.resolve("fixture.ts").toString()),20000);
             Path progress=dir.resolve("progress.log");Path playlist=dir.resolve("stream.m3u8");
             List<String> command=Arrays.asList(paths.mimExecutable.toString(),"-hide_banner","-sagetvdirect","-sagetvdeinterlace","off","-sagetvruntimebitrate",
@@ -107,8 +109,8 @@ public final class RuntimeBitrateSelfTest {
             if(!decode.trim().isEmpty())throw new IOException("bitrate_test_decode_errors");
             boolean pass=rates[0]>4500&&rates[0]<7500&&rates[1]>1400&&rates[1]<2600&&rates[2]>2000&&rates[2]<3300&&rates[2]>rates[1]*1.10;
             if(!pass)throw new IOException("measured_bitrate_did_not_follow_targets");
-            result="{\"state\":\"PASS\",\"encoder\":\"h264_qsv\",\"targetsKbps\":[6000,2000,2500],\"measuredKbps\":["+
-                rates[0]+","+rates[1]+","+rates[2]+"],\"sameProcess\":true,\"decode\":true,\"synthetic\":true,\"pipeline\":\"Software source decode, QSV hardware encode\",\"fps\":60,\"audioCaptionsTested\":false}";
+            result="{\"state\":\"PASS\",\"encoder\":\"h264_"+backend+"\",\"targetsKbps\":[6000,2000,2500],\"measuredKbps\":["+
+                rates[0]+","+rates[1]+","+rates[2]+"],\"sameProcess\":true,\"decode\":true,\"synthetic\":true,\"pipeline\":\"Software source decode, "+backend+" hardware encode\",\"fps\":60,\"audioCaptionsTested\":false}";
         }catch(Exception failed){String tail;synchronized(logTail){tail=String.join("\n",logTail);}
             if(dir!=null)tail=tail.replace(dir.toString(),"<test>");
             result="{\"state\":\"FAIL\",\"synthetic\":true,\"error\":\""+MimDirectSessionService.jsonEscape(failed.getMessage()==null?failed.getClass().getSimpleName():failed.getMessage())+

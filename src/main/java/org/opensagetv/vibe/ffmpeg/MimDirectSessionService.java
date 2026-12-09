@@ -71,6 +71,9 @@ final class MimDirectSessionService implements Closeable {
                 }
             });
     private volatile boolean enabled;
+    private boolean requestedEnabled;
+    private volatile int continuousPort;
+    void continuousPort(int port){continuousPort=port;}
     private volatile boolean responsiveHlsSupported;
     private final java.util.Set<String> replacing = new java.util.HashSet<String>();
     // At most ONE temporary second producer across this service. This is a
@@ -111,15 +114,26 @@ final class MimDirectSessionService implements Closeable {
         durationProbes.clear();
         previews.invalidate(null);
         previewLeases.clear();
-        enabled = requested && Files.isRegularFile(paths.mimExecutable)
-                && Boolean.TRUE.equals(runtime.capabilities(true).json.get("ownedDirectStreams"));
-        Object responsive = enabled ? runtime.capabilities(false).json.get("responsiveHlsRevision") : null;
-        responsiveHlsSupported = responsive instanceof Number && ((Number) responsive).doubleValue() == 1.0d;
+        requestedEnabled=requested;
+        refreshAvailability(true);
         if (enabled) Files.createDirectories(paths.directMediaDir);
         cleanupStaleDirectories();
     }
 
+    private void refreshAvailability(boolean force) {
+        // A cold/failed read-only probe must not latch this service OFF until
+        // a server restart. Reuse the identity-bound snapshot and its existing
+        // failure backoff; no producer, replay, INI change or forced refresh.
+        MimRuntime.Snapshot caps=requestedEnabled&&Files.isRegularFile(paths.mimExecutable)
+                ?runtime.capabilities(force):null;
+        enabled=caps!=null&&Boolean.TRUE.equals(caps.json.get("ownedDirectStreams"));
+        Object responsive = enabled ? caps.json.get("responsiveHlsRevision") : null;
+        responsiveHlsSupported = responsive instanceof Number && ((Number) responsive).doubleValue() == 1.0d;
+        if(enabled)try{Files.createDirectories(paths.directMediaDir);}catch(IOException failed){enabled=false;}
+    }
+
     synchronized String capabilitiesJson() {
+        if(requestedEnabled&&!enabled)refreshAvailability(false);
         boolean preview=enabled&&runtime.thumbnailSupported();
         return "{\"contractVersion\":" + CONTRACT_VERSION +
                 ",\"available\":" + enabled +
@@ -135,7 +149,10 @@ final class MimDirectSessionService implements Closeable {
                 ",\"hlsBufferRevision\":" + (enabled && responsiveHlsSupported ? 1 : 0) +
                 ",\"runtimeBitrateControlRevision\":" + (runtimeRateAvailable()?1:0) +
                 ",\"bufferAdaptationRevision\":1" +
-                ",\"outputSettingsRevision\":1,\"encoderPolicyRevision\":"+(encoderPolicyAvailable()?1:0) +
+                ",\"adaptiveStartupRevision\":1" +
+                ",\"continuousTsRevision\":"+(enabled&&continuousPort>0?1:0)+
+                ",\"continuousTsPort\":"+continuousPort+
+                ",\"audioSelectionRevision\":1,\"outputSettingsRevision\":1,\"encoderPolicyRevision\":"+(encoderPolicyAvailable()?1:0) +
                 ",\"hardwareBackendRevision\":"+(hardwareBackendAvailable()?1:0) +
                 ",\"container\":\"hls-mpegts\"" +
                 ",\"activeSessions\":" + sessions.size() + "}";
@@ -187,9 +204,10 @@ final class MimDirectSessionService implements Closeable {
         return create(sourceValue,mode,startMs,deinterlaceValue,active,videoKbps,hlsProfile,null,runtimeRate);
     }
     private boolean runtimeRateAvailable(){
-        try{return enabled&&!paths.windows&&Boolean.parseBoolean(IniDocument.load(paths.ini).get("stdinctrl","runtime_bitrate_control","false"))
-            &&runtime.capabilities(false).json.get("runtimeBitrateControlRevision") instanceof Number
-            &&((Number)runtime.capabilities(false).json.get("runtimeBitrateControlRevision")).doubleValue()==1.0;}
+        try{
+            if(!enabled||!Boolean.parseBoolean(IniDocument.load(paths.ini).get("stdinctrl","runtime_bitrate_control","false")))return false;
+            Map<String,Object> caps=runtime.capabilities(false).json;
+            return RuntimeBitrateControl.platformQualified(paths,caps)&&RuntimeBitrateControl.revision(caps,"runtimeBitrateControlRevision");}
         catch(Exception unavailable){return false;}
     }
     private boolean encoderPolicyAvailable(){
@@ -221,6 +239,37 @@ final class MimDirectSessionService implements Closeable {
     private Session create(String sourceValue,String mode,long startMs,
                            String deinterlaceValue,boolean active,int videoKbps,
                            String hlsProfile,QualityHandoff pending,boolean runtimeRate,DirectOutputOptions output,int bufferAheadMs)throws IOException {
+        return create(sourceValue,mode,startMs,deinterlaceValue,active,videoKbps,hlsProfile,pending,runtimeRate,output,bufferAheadMs,null,videoKbps);
+    }
+    Session createAdaptive(String source,String mode,long start,String deinterlace,boolean active,
+                           int minimum,int maximum,String profile,boolean runtimeRate,DirectOutputOptions output,int bufferAhead)throws IOException {
+        if(!"transcode".equals(mode)||!"responsive".equals(profile))
+            throw new IllegalArgumentException("adaptive_startup_requires_responsive_transcode");
+        int seed=BufferAdaptiveController.startupBitrate(minimum,maximum);
+        BufferAdaptiveController policy=new BufferAdaptiveController(minimum,maximum,runtimeRate&&runtimeRateAvailable());
+        return create(source,mode,start,deinterlace,active,seed,profile,null,runtimeRate,output,bufferAhead,policy,maximum);
+    }
+    Session createContinuous(String source,String mode,long start,String deinterlace,boolean active,
+                             int minimum,int maximum,boolean startup,boolean runtimeRate,DirectOutputOptions output,int bufferAhead)throws IOException {
+        if(continuousPort<=0)throw new IllegalStateException("continuous_delivery_unavailable");
+        if(!"transcode".equals(mode))throw new IllegalArgumentException("continuous_requires_transcode");
+        if(minimum>0&&!runtimeRate)throw new IllegalArgumentException("continuous_adjustment_requires_in_place");
+        if(minimum>0&&!runtimeRateAvailable())throw new IllegalStateException("continuous_adjustment_unavailable");
+        int initial=startup?BufferAdaptiveController.startupBitrate(minimum,maximum):maximum;
+        BufferAdaptiveController policy=minimum>0?new BufferAdaptiveController(minimum,maximum,true):null;
+        Session session=create(source,mode,start,deinterlace,active,initial,"responsive",null,runtimeRate,output,bufferAhead,policy,maximum,true);
+        session.adaptiveStartup=startup;return session;
+    }
+    private Session create(String sourceValue,String mode,long startMs,
+                           String deinterlaceValue,boolean active,int videoKbps,
+                           String hlsProfile,QualityHandoff pending,boolean runtimeRate,DirectOutputOptions output,int bufferAheadMs,
+                           BufferAdaptiveController startupPolicy,int startupCeiling)throws IOException {
+        return create(sourceValue,mode,startMs,deinterlaceValue,active,videoKbps,hlsProfile,pending,runtimeRate,output,bufferAheadMs,startupPolicy,startupCeiling,false);
+    }
+    private Session create(String sourceValue,String mode,long startMs,
+                           String deinterlaceValue,boolean active,int videoKbps,
+                           String hlsProfile,QualityHandoff pending,boolean runtimeRate,DirectOutputOptions output,int bufferAheadMs,
+                           BufferAdaptiveController startupPolicy,int startupCeiling,boolean continuous)throws IOException {
         if (!enabled) throw new IllegalStateException("mim_direct_disabled");
         String selected = mode == null ? "" : mode.trim().toLowerCase();
         if (!"copy".equals(selected) && !"transcode".equals(selected))
@@ -250,8 +299,9 @@ final class MimDirectSessionService implements Closeable {
             throw new IllegalArgumentException("source_not_readable");
         if (authorizer == null || !authorizer.isAllowed(source))
             throw new IllegalArgumentException("source_not_in_sagetv_library");
-        Map<String,Object> sourceOutput=output==DirectOutputOptions.LEGACY||"copy".equals(selected)?
+        Map<String,Object> sourceOutput=output.audioSelection==null&&(output==DirectOutputOptions.LEGACY||"copy".equals(selected))?
                 java.util.Collections.<String,Object>emptyMap():DirectOutputOptions.probe(paths.ffprobeExecutable,source);
+        output=output.resolveAudio(sourceOutput);
         // Validate source-dependent options before reserving a slot/producer.
         if("transcode".equals(selected))output.append(new ArrayList<String>(),sourceOutput);
         // MiniClient's timeshifted bit can describe Fixed transport semantics
@@ -291,6 +341,7 @@ final class MimDirectSessionService implements Closeable {
                         effectiveActive, startMs, effectiveStartMs, directory,
                         captionReservation);
                 session.videoKbps=videoKbps;
+                session.continuous=continuous;
                 session.output=output;session.sourceOutput=sourceOutput;
                 session.responsiveHls=responsive;
                 // Never read ahead of an actual or unknown writer. Even a
@@ -299,7 +350,9 @@ final class MimDirectSessionService implements Closeable {
                 session.bufferAheadMs=bufferAheadMs;
                 session.startupBurstSeconds=responsive && Boolean.FALSE.equals(recordingState) && !effectiveActive
                         ? bufferAheadMs>0 ? Math.max(6,(bufferAheadMs+999)/1000+3) : 6 : 0;
-                session.videoCeilingKbps=videoKbps;
+                session.videoCeilingKbps=startupPolicy==null?videoKbps:startupCeiling;
+                session.adaptive=startupPolicy;
+                session.adaptiveStartup=startupPolicy!=null;
                 session.runtimeRateRequested=runtimeRate&&"transcode".equals(selected)&&runtimeRateAvailable();
                 session.durationProbeCache=resolvedStart.probeCache;
                 sessions.put(token, session);
@@ -437,12 +490,16 @@ final class MimDirectSessionService implements Closeable {
         s.runtimeRateJson();
         boolean healthy=!s.stopped&&s.error.isEmpty()&&(s.runtimeRate==null||s.runtimeRate.available())&&(s.process!=null&&s.process.isAlive()||s.finishedAtMs>0&&s.exitCode==0);
         long produced=-1;
+        if(healthy&&s.continuous){
+            long progress=RuntimeBitrateControl.progress(s.directory.resolve("rate-progress.log"));
+            if(progress>0)produced=s.recordContinuousProgress(progress);
+        }
         if(healthy&&Files.isRegularFile(s.playlist)&&Files.size(s.playlist)<=4194304){
             byte[] bytes=Files.readAllBytes(s.playlist);HlsProductionWitness parsed=new HlsProductionWitness();parsed.read(bytes,0,bytes.length);
             produced=s.recordAdaptivePublished(parsed.finish());
         }
         boolean ready=healthy&&BufferAdaptiveController.producerReady(produced,localPosition,
-            System.nanoTime()/1000000L-s.adaptivePublishedAt,s.finishedAtMs>0&&s.exitCode==0);
+            System.nanoTime()/1000000L-s.adaptivePublishedAt,s.finishedAtMs>0&&s.exitCode==0,s.runtimeRate!=null);
         int target=s.adaptive.observe(System.nanoTime()/1000000L,report,reserve,buffering,eligible,ready,s.videoKbps);
         return s.adaptive.json(report,target);
     }
@@ -553,6 +610,9 @@ final class MimDirectSessionService implements Closeable {
     Session restart(String token, long startMs, String deinterlaceValue) throws IOException {
         return replace(token,startMs,deinterlaceValue,null);
     }
+    Session restartAudio(String token,long startMs,String deinterlaceValue,int sourceIndex)throws IOException{
+        return replace(token,startMs,deinterlaceValue,null,Integer.valueOf(sourceIndex));
+    }
 
     /** Optional revision1 operation for any client. Exact opaque custody,
      * immutable shared INI/defaults and bounded per-load reductions. */
@@ -578,6 +638,7 @@ final class MimDirectSessionService implements Closeable {
         synchronized (this) {
             Session current = sessions.get(token);
             if (current == null) throw new IllegalArgumentException("unknown_or_finished_session");
+            if(current.continuous)throw new IllegalStateException("continuous_handoff_unqualified");
             // The measured stock-follow path currently cannot establish the
             // requested nonzero content position. Never make a new adaptive
             // candidate for a real/unknown writer until that path is qualified.
@@ -613,6 +674,7 @@ final class MimDirectSessionService implements Closeable {
                 replacement.qualityReductions = previous.qualityReductions;
                 replacement.qualityChangedAtMs = previous.qualityChangedAtMs;
                 replacement.videoCeilingKbps = previous.videoCeilingKbps;
+                replacement.adaptiveStartup = previous.adaptiveStartup;
                 replacement.adaptive=previous.adaptive;if(replacement.adaptive!=null)replacement.adaptive.epoch();
                 previous.lastQualityCandidateToken=replacement.token;
                 pending.replacement = replacement;
@@ -648,6 +710,10 @@ final class MimDirectSessionService implements Closeable {
         qualityHandoff = null;
         replacing.remove(previousToken);
         replacement.committedFromToken = previousToken;
+        // Reset only after exact-lineage presented commit. Legacy reduction,
+        // prepare, abort, seek and lost/ambiguous commit retain their budget;
+        // qualityChangedAtMs remains intact to preserve the60s cooldown.
+        replacement.qualityReductions = 0;
         retireForHandoff(previousToken);
         return replacement;
     }
@@ -725,10 +791,20 @@ final class MimDirectSessionService implements Closeable {
     }
 
     private Session replace(String token,long startMs,String deinterlaceValue,Integer reducedKbps)throws IOException {
+        return replace(token,startMs,deinterlaceValue,reducedKbps,null);
+    }
+    private Session replace(String token,long startMs,String deinterlaceValue,Integer reducedKbps,Integer audioIndex)throws IOException {
         Session current;
+        DirectOutputOptions replacementOutput;
         synchronized(this){
             current=sessions.get(token);
             if(current==null)throw new IllegalArgumentException("unknown_or_finished_session");
+            replacementOutput=current.output;
+            if(audioIndex!=null){
+                if(current.output.audioSelection==null)throw new IllegalArgumentException("audio_selection_not_negotiated");
+                replacementOutput=current.output.withAudioSelection(new DirectAudioSelection(audioIndex,current.output.audioSelection.language))
+                    .resolveAudio(current.sourceOutput);
+            }
             // An explicit user seek supersedes a background quality handoff.
             // Cancel its candidate before starting the seek, not the source.
             if(reducedKbps==null&&qualityHandoff!=null&&qualityHandoff.previous==current)
@@ -762,9 +838,13 @@ final class MimDirectSessionService implements Closeable {
           String replacementPolicy = deinterlaceValue == null ||
                 deinterlaceValue.trim().length() == 0
                 ? current.deinterlace : normalizeDeinterlace(deinterlaceValue);
+          int nextRate=reducedKbps==null?current.videoKbps:reducedKbps;
+          if(reducedKbps==null&&current.adaptiveStartup&&current.adaptive!=null)
+              nextRate=current.adaptive.restartBitrate(System.nanoTime()/1000000L,current.videoKbps);
           Session replacement = create(current.source.toString(), current.mode,
-                startMs, replacementPolicy, current.active,reducedKbps==null?current.videoKbps:reducedKbps,
-                current.responsiveHls ? "responsive" : "legacy",null,current.runtimeRateRequested,current.output,current.bufferAheadMs);
+                startMs, replacementPolicy, current.active,nextRate,
+                current.responsiveHls ? "responsive" : "legacy",null,current.runtimeRateRequested,replacementOutput,current.bufferAheadMs,
+                current.adaptiveStartup?current.adaptive:null,current.videoCeilingKbps,current.continuous);
           synchronized(this){
             if(sessions.get(token)!=current){release(replacement.token);throw new IllegalStateException("direct_owner_retired");}
             replacement.qualityReductions=current.qualityReductions;replacement.qualityChangedAtMs=current.qualityChangedAtMs;
@@ -810,7 +890,7 @@ final class MimDirectSessionService implements Closeable {
         retiredSessions.clear();
     }
 
-    public synchronized void close() { stopAll(); previews.invalidate(null); previewLeases.clear(); enabled = false; }
+    public synchronized void close() { stopAll(); previews.invalidate(null); previewLeases.clear(); requestedEnabled=false;enabled = false; }
 
     private synchronized void reapFinished() {
         List<String> finished = new ArrayList<String>();
@@ -886,6 +966,9 @@ final class MimDirectSessionService implements Closeable {
         volatile long startupReadyMs = -1L;
         volatile boolean activeFileApplied;
         volatile int videoKbps=6000,videoCeilingKbps=6000,qualityReductions;
+        boolean adaptiveStartup;
+        boolean continuous;
+        volatile OwnedTsBuffer continuousBytes;
         DirectOutputOptions output=DirectOutputOptions.LEGACY;
         Map<String,Object> sourceOutput=java.util.Collections.emptyMap();
         volatile String effectiveOutputJson="{\"observed\":false}";
@@ -897,6 +980,10 @@ final class MimDirectSessionService implements Closeable {
         final HlsProductionWitness.Timeline adaptivePublished=new HlsProductionWitness.Timeline();
         private volatile long adaptivePublishedAt;
         private long adaptiveHorizon=-1;
+        private synchronized long recordContinuousProgress(long produced){
+            if(produced>adaptiveHorizon){adaptiveHorizon=produced;adaptivePublishedAt=System.nanoTime()/1000000L;}
+            return produced;
+        }
         private synchronized long recordAdaptivePublished(HlsProductionWitness.Snapshot snapshot){
             long produced=adaptivePublished.receive(snapshot);
             if(produced>adaptiveHorizon){adaptiveHorizon=produced;adaptivePublishedAt=System.nanoTime()/1000000L;}
@@ -930,10 +1017,24 @@ final class MimDirectSessionService implements Closeable {
             Path stderr = directory.resolve("mim-stderr.log");
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.directory(paths.sageHome.toFile());
-            builder.redirectOutput(ProcessBuilder.Redirect.appendTo(directory.resolve("mim-stdout.log").toFile()));
+            if(!continuous)builder.redirectOutput(ProcessBuilder.Redirect.appendTo(directory.resolve("mim-stdout.log").toFile()));
             if(!runtimeRateRequested)builder.redirectError(ProcessBuilder.Redirect.appendTo(stderr.toFile()));
             final Process launchedProcess = builder.start();
             process = launchedProcess;
+            if(continuous){
+                final OwnedTsBuffer bytes=new OwnedTsBuffer(2*1024*1024);continuousBytes=bytes;
+                Thread pump=new Thread(()->{
+                    try(InputStream input=launchedProcess.getInputStream()){
+                        byte[] block=new byte[32768];int n;while((n=input.read(block))!=-1)if(n>0)bytes.append(block,0,n);
+                        // Pipe EOF alone is not a clean producer completion.
+                        // A crashed wrapper must not become a normal WS close.
+                        if(launchedProcess.waitFor(5,TimeUnit.SECONDS)&&launchedProcess.exitValue()==0)
+                            bytes.finish();
+                        else bytes.fail();
+                    }catch(InterruptedException interrupted){Thread.currentThread().interrupt();bytes.fail();}
+                    catch(IOException failure){bytes.fail();}
+                },"vibe-owned-ts-output");pump.setDaemon(true);pump.start();
+            }
             runtimeRate=runtimeRateRequested?new RuntimeBitrateControl(launchedProcess,videoKbps,Math.max(videoKbps,videoCeilingKbps)):null;
             if(runtimeRate!=null){
                 final RuntimeBitrateControl control=runtimeRate;
@@ -991,7 +1092,8 @@ final class MimDirectSessionService implements Closeable {
                 if (startupBurstSeconds > 0)
                     Collections.addAll(command,"-readrate_initial_burst",Integer.toString(startupBurstSeconds));
             }
-            if(runtimeRateRequested)Collections.addAll(command,"-sagetvruntimebitrate","-progress",directory.resolve("rate-progress.log").toString(),"-nostats");
+            if(runtimeRateRequested)command.add("-sagetvruntimebitrate");
+            if(runtimeRateRequested||continuous)Collections.addAll(command,"-progress",directory.resolve("rate-progress.log").toString(),"-nostats");
             // MIM's active-file contract enables bounded probing, growing-file
             // following, and the safer live decode policy. Without it, a
             // newly tuned recording can reach its current edge during GPU
@@ -1006,7 +1108,7 @@ final class MimDirectSessionService implements Closeable {
                 command.add("-ss"); command.add(String.format(java.util.Locale.US, "%.3f", startMs / 1000.0));
             }
             Collections.addAll(command, "-i", source.toString(),
-                    "-map", "0:v:0?", "-map", "0:a?", "-map", "0:s?");
+                    "-map", "0:v:0?", "-map", output.audioMap(), "-map", "0:s?");
             if ("copy".equals(mode)) {
                 Collections.addAll(command, "-c:v", "copy", "-c:a", "copy", "-c:s", "copy");
             } else {
@@ -1033,6 +1135,9 @@ final class MimDirectSessionService implements Closeable {
              * intentionally a Direct-session-only change; established SageTV
              * Fixed commands and the MIM compatibility policy are untouched.
              */
+            if(continuous){
+                Collections.addAll(command,"-f","mpegts","-flush_packets","1","pipe:1");return command;
+            }
             Collections.addAll(command, "-f", "segment", "-segment_time", responsiveHls ? "1" : "2",
                     "-segment_format", "mpegts", "-segment_list_type", "m3u8",
                     "-segment_list_flags", "+live", "-segment_list_size",
@@ -1150,6 +1255,7 @@ final class MimDirectSessionService implements Closeable {
         }
 
         private boolean playlistReady() {
+            if(continuous)return continuousBytes!=null&&continuousBytes.size()>=188*8;
             if (!Files.isRegularFile(playlist) || playlistSize() <= 0L) return false;
             try {
                 for (String line : Files.readAllLines(playlist, StandardCharsets.UTF_8)) {
@@ -1248,6 +1354,7 @@ final class MimDirectSessionService implements Closeable {
         synchronized void stop() {
             previews.invalidate(this);
             stopped = true;
+            if(continuousBytes!=null)continuousBytes.close();
             String captionToken = captionSessionToken.length() == 0
                     ? captionReservationToken : captionSessionToken;
             captionSessionToken = "";
@@ -1291,6 +1398,9 @@ final class MimDirectSessionService implements Closeable {
             String rate=runtimeRateJson();
             return "{\"contractVersion\":" + CONTRACT_VERSION +
                     ",\"bufferAdaptation\":"+(adaptive==null?"{\"revision\":0,\"available\":false}":adaptive.json(0,0))+
+                    ",\"adaptiveStartupRevision\":"+(adaptiveStartup?1:0)+
+                    ",\"streamTransport\":\""+(continuous?"continuous-ts":"hls")+"\""+
+                    ",\"continuousTsPort\":"+(continuous?continuousPort:0)+
                     ",\"runtimeBitrateControl\":"+rate+
                     ",\"sessionToken\":\"" + jsonEscape(token) + "\"" +
                     ",\"mode\":\"" + jsonEscape(mode) + "\"" +
@@ -1309,13 +1419,14 @@ final class MimDirectSessionService implements Closeable {
                     ",\"requestedStartMs\":" + requestedStartMs +
                     ",\"startMs\":" + startMs +
                     ",\"durationProbeCache\":\"" + jsonEscape(durationProbeCache) + "\"" +
-                    ",\"mediaUrl\":\"/v1/direct/media/" + jsonEscape(token) + "/stream.m3u8\"" +
+                    ",\"mediaUrl\":\"/v1/direct/media/" + jsonEscape(token) + (continuous?"/stream.ts":"/stream.m3u8")+"\"" +
                     ",\"captionSessionToken\":\"" +
                     jsonEscape(captionSessionToken) + "\"" +
                     ",\"createdAtMs\":" + createdAtMs +
                     ",\"finishedAtMs\":" + finishedAtMs +
                     ",\"exitCode\":" + exitCode +
                     ",\"outputSettings\":"+output.json()+",\"effectiveOutput\":"+effectiveOutputJson+
+                    ",\"audioSelection\":"+(output.audioSelection==null?"{\"revision\":0}":output.audioSelection.json(sourceOutput))+
                     ",\"outputFallbackReason\":\""+("source".equals(output.audioKbps)&&!DirectOutputOptions.validAudioRate("source".equals(output.audioCodec)?DirectOutputOptions.string(sourceOutput.get("audioCodec")):output.audioCodec,DirectOutputOptions.number(sourceOutput.get("audioBitrate")))?"source_audio_bitrate_unavailable_encoder_default":"none")+"\""+
                     ",\"execution\":" + executionJson() +
                     ",\"error\":\"" + jsonEscape(error) + "\"}";
@@ -1391,7 +1502,7 @@ final class MimDirectSessionService implements Closeable {
             // both so execution proof does not remain `pending` while a real
             // owned segment job is active.
             String outputFormat = string(job.get("outputFormat"));
-            if (!"segment".equalsIgnoreCase(outputFormat) &&
+            if (!(continuous&&"mpegts".equalsIgnoreCase(outputFormat))&&!"segment".equalsIgnoreCase(outputFormat) &&
                     !"hls".equalsIgnoreCase(outputFormat)) return null;
             long started = number(job.get("startedEpochMs"));
             return started >= createdAtMs - 5000L ? job : null;

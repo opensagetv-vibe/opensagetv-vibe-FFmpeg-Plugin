@@ -70,6 +70,21 @@ public final class MimDirectSessionServiceTest {
         Path source = home.resolve("fixture.ts");
         Files.write(source, new byte[]{0x47, 0x40, 0, 0x10});
 
+        // A temporary cold capability failure cannot permanently latch Direct
+        // off; an explicit administrator Off/close still must remain off.
+        String coldScript=script.replace("then printf '{\"ownedDirectStreams\":true}",
+                "then if [ -f '"+home.resolve("cold-capability-failure")+"' ]; then exit 19; fi; printf '{\"ownedDirectStreams\":true}");
+        Files.write(paths.mimExecutable,coldScript.getBytes("UTF-8"));
+        Files.write(home.resolve("cold-capability-failure"),new byte[]{1});
+        MimDirectSessionService recovering=new MimDirectSessionService(paths,p->true);
+        recovering.start(true);check(recovering.capabilitiesJson().contains("\"available\":false"),"cold failure remains unavailable");
+        Files.delete(home.resolve("cold-capability-failure"));
+        new MimRuntime(paths).capabilities(true); // metadata only, no media action
+        check(recovering.capabilitiesJson().contains("\"available\":true"),"fresh valid capability recovers without restart");
+        recovering.close();check(recovering.capabilitiesJson().contains("\"available\":false"),"close must not re-enable");
+        recovering.start(false);check(recovering.capabilitiesJson().contains("\"available\":false"),"administrator Off must not re-enable");recovering.close();
+        Files.write(paths.mimExecutable,script.getBytes("UTF-8"));
+
         // Only new wrappers advertise the private responsive encoder flag.
         String responsiveScript=script.replace("{\"ownedDirectStreams\":true}",
                 "{\"ownedDirectStreams\":true,\"responsiveHlsRevision\":1}");
@@ -359,7 +374,7 @@ public final class MimDirectSessionServiceTest {
 
         // Session-local ceiling comes from start, not a mutable global INI or
         // a later client-supplied ceiling. Recovery remains explicitly opted
-        // in, step-bounded and subject to the same total two-attempt budget.
+        // in and step-bounded. Only exact presented commits retire attempts.
         check(service.capabilitiesJson().contains("\"qualityRecoveryRevision\":1"),"Recovery not negotiated");
         MimDirectSessionService.Session ceiling=service.create(source.toString(),"transcode",0L,"off",false,1000);
         MimDirectSessionService.Session reduced=service.prepareQuality(ceiling.token,1000L,700);
@@ -367,21 +382,24 @@ public final class MimDirectSessionServiceTest {
         check(reduced.videoCeilingKbps==1000,"Downshift lost original ceiling");
         reduced.qualityChangedAtMs=System.currentTimeMillis()-61000L;
         try{service.prepareQuality(reduced.token,2000L,875);throw new AssertionError("Implicit upshift accepted");}
-        catch(IllegalArgumentException expected){check(reduced.qualityReductions==1,"Refused recovery consumed budget");}
+        catch(IllegalArgumentException expected){check(reduced.qualityReductions==0,"Refused recovery consumed budget");}
         for(int target:new int[]{1001,900}){
             try{service.prepareQuality(reduced.token,2000L,target,true);throw new AssertionError("Unbounded recovery accepted");}
-            catch(IllegalArgumentException expected){check(reduced.process.isAlive()&&reduced.qualityReductions==1,"Bad recovery disturbed source");}
+            catch(IllegalArgumentException expected){check(reduced.process.isAlive()&&reduced.qualityReductions==0,"Bad recovery disturbed source");}
         }
         MimDirectSessionService.Session recovered=service.prepareQuality(reduced.token,2000L,875,true);
         check(reduced.process.isAlive()&&recovered.process.isAlive(),"Recovery retired old before frame");
         service.commitQuality(reduced.token,recovered.token,2001L);
-        check(recovered.videoCeilingKbps==1000&&recovered.videoKbps==875&&recovered.qualityReductions==2,"Recovery lost ceiling/budget");
+        check(recovered.videoCeilingKbps==1000&&recovered.videoKbps==875&&recovered.qualityReductions==0,"Recovery lost ceiling/confirmed budget");
         MimDirectSessionService.Session recoveredSeek=service.restart(recovered.token,3000L);
         check(recoveredSeek.videoCeilingKbps==1000&&recoveredSeek.videoKbps==875,"Seek reset recovery ceiling");
         recoveredSeek.qualityChangedAtMs=System.currentTimeMillis()-61000L;
-        try{service.prepareQuality(recoveredSeek.token,4000L,1000,true);throw new AssertionError("Third launch accepted");}
+        MimDirectSessionService.Session third=service.prepareQuality(recoveredSeek.token,4000L,1000,true);
+        check(service.commitQuality(recoveredSeek.token,third.token,4001L)==third&&third.qualityReductions==0,
+                "Third confirmed change blocked by lifetime budget");
+        try{service.prepareQuality(third.token,5000L,750);throw new AssertionError("Successful commit bypassed cooldown");}
         catch(IllegalStateException expected){}
-        service.release(recoveredSeek.token);
+        service.release(third.token);
 
         MimDirectSessionService.Session timeoutSource=service.create(source.toString(),"transcode",0L,"on",false);
         MimDirectSessionService.Session expired=service.prepareQuality(timeoutSource.token,1000L,1000);
@@ -398,6 +416,15 @@ public final class MimDirectSessionServiceTest {
         } finally {Files.delete(failMarker);}
         check(failedSource.process.isAlive()&&service.capabilitiesJson().contains("\"activeSessions\":1"),"Startup failure did not preserve original/clean candidate");
         check(failedSource.qualityReductions==1,"Failed prepare did not consume bounded budget");
+        failedSource.qualityChangedAtMs=System.currentTimeMillis()-61000L;
+        Files.write(failMarker,new byte[]{1});
+        try{
+            try{service.prepareQuality(failedSource.token,2000L,1000);throw new AssertionError("Second failed candidate published");}
+            catch(java.io.IOException expected){}
+        }finally{Files.delete(failMarker);}
+        failedSource.qualityChangedAtMs=System.currentTimeMillis()-61000L;
+        try{service.prepareQuality(failedSource.token,3000L,1000);throw new AssertionError("Consecutive failure budget bypassed");}
+        catch(IllegalStateException expected){check(failedSource.qualityReductions==2&&failedSource.process.isAlive(),"Failure bound lost original or reset attempts");}
         service.release(failedSource.token);
 
         MimDirectSessionService.Session seekSource=service.create(source.toString(),"transcode",0L,"off",false);
@@ -455,6 +482,27 @@ public final class MimDirectSessionServiceTest {
         try { service.create(home.resolve("not-library.ts").toString(), "copy", 0L); }
         catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "non-library source was accepted");
+        // New selected-audio clients use physical source indices, not ordinal1.
+        Files.write(paths.ffprobeExecutable,("#!/bin/sh\nfor arg in \"$@\"; do if [ \"$arg\" = json ]; then printf '%s\\n' '{\"streams\":[{\"index\":0,\"codec_type\":\"video\",\"width\":1920,\"height\":1080},"+
+            "{\"index\":2,\"codec_type\":\"audio\",\"codec_name\":\"ac3\",\"tags\":{\"language\":\"eng\"}},"+
+            "{\"index\":5,\"codec_type\":\"audio\",\"codec_name\":\"aac\",\"tags\":{\"language\":\"spa\"}}]}'; exit 0; fi; done\nprintf '1920,1080\\n'\n").getBytes("UTF-8"));
+        java.util.Map<String,String> audioQuery=new java.util.LinkedHashMap<String,String>();
+        audioQuery.put("outputRevision","1");audioQuery.put("audioSelectionRevision","1");audioQuery.put("audioStreamIndex","5");
+        MimDirectSessionService.Session audioSource=service.create(source.toString(),"transcode",0L,"off",false,4000,"legacy",false,DirectOutputOptions.from(audioQuery));
+        String argsText=new String(Files.readAllBytes(paths.runtimeDir.resolve("last-direct-args.txt")),"UTF-8");
+        check(argsText.contains("\n-map\n0:5\n")&&!argsText.contains("\n0:a?\n"),"selected audio map wrong");
+        check(audioSource.json().contains("\"selectedStreamIndex\":5"),"selection status missing");
+        try{service.restartAudio(audioSource.token,1000L,null,1);throw new AssertionError("ordinal accepted as stream index");}
+        catch(IllegalArgumentException expected){}
+        check(service.get(audioSource.token)==audioSource&&audioSource.process.isAlive(),"invalid selection retired source");
+        MimDirectSessionService.Session audioSeek=service.restart(audioSource.token,1000L);
+        check("0:5".equals(audioSeek.output.audioMap()),"seek lost source selection");
+        MimDirectSessionService.Session audioQuality=service.prepareQuality(audioSeek.token,2000L,2000);
+        check("0:5".equals(audioQuality.output.audioMap()),"quality lost source selection");
+        service.abortQuality(audioSeek.token,audioQuality.token);
+        MimDirectSessionService.Session audioOther=service.restartAudio(audioSeek.token,2000L,null,2);
+        check("0:2".equals(audioOther.output.audioMap()),"explicit audio change ignored");
+        service.release(audioOther.token);
         service.close();
         System.out.println("MimDirectSessionServiceTest PASS");
     }

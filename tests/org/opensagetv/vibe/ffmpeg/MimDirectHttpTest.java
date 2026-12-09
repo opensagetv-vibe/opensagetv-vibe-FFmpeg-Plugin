@@ -53,6 +53,22 @@ public final class MimDirectHttpTest {
         return json.substring(start, end);
     }
 
+    private static String websocket(int port,String path,boolean valid)throws Exception{
+        try(java.net.Socket socket=new java.net.Socket("127.0.0.1",port)){
+            socket.setSoTimeout(3000);
+            socket.getOutputStream().write(("GET "+path+"?offset=0 HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: "+(valid?"dGhlIHNhbXBsZSBub25jZQ==":"invalid")+"\r\n\r\n").getBytes("US-ASCII"));
+            java.io.InputStream input=socket.getInputStream();StringBuilder header=new StringBuilder();int b;
+            while(header.length()<8192&&(b=input.read())!=-1){header.append((char)b);if(header.toString().endsWith("\r\n\r\n"))break;}
+            if(!valid){check(header.toString().startsWith("HTTP/1.1 400 "),"Invalid WS handshake accepted");return "";}
+            check(header.toString().startsWith("HTTP/1.1 101 ")&&header.toString().contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="),"Wrong WS upgrade receipt");
+            check(input.read()==129,"Missing WS identity text");int length=input.read();check(length>0&&length<126,"Unbounded WS identity");
+            byte[] metadata=new byte[length];new java.io.DataInputStream(input).readFully(metadata);
+            check(input.read()==130,"Missing binary TS frame");length=input.read();if(length==126)length=(input.read()<<8)|input.read();
+            check(length>=188,"Short TS frame");byte[] ts=new byte[188];new java.io.DataInputStream(input).readFully(ts);
+            return new String(metadata,"US-ASCII");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path home = java.nio.file.Paths.get(args[0]).toAbsolutePath();
         System.setProperty("vibe.ffmpeg.sageHome", home.toString());
@@ -61,9 +77,11 @@ public final class MimDirectHttpTest {
         String script = "#!/bin/sh\n" +
                 "if [ \"$1\" = \"--mim-capabilities\" ]; then printf '{\"ownedDirectStreams\":true,\"responsiveHlsRevision\":1}\\n'; exit 0; fi\n" +
                 "if [ \"$1\" = \"--mim-status\" ]; then printf '{\"activeJobs\":[]}\\n'; exit 0; fi\n" +
-                "playlist=''\nprevious=''\nfor arg in \"$@\"; do " +
+                "playlist=''\ncontinuous=''\nprevious=''\nfor arg in \"$@\"; do " +
+                "if [ \"$arg\" = \"pipe:1\" ]; then continuous=1; fi; " +
                 "if [ \"$previous\" = \"-segment_list\" ]; then playlist=\"$arg\"; fi; " +
                 "previous=\"$arg\"; done\n" +
+                "if [ \"$continuous\" = 1 ]; then dd if=/dev/zero bs=188 count=16 2>/dev/null; IFS= read -r control; exit 0; fi\n" +
                 "dir=$(dirname \"$playlist\")\n" +
                 "dd if=/dev/zero of=\"$dir/seg_000000.ts\" bs=188 count=8 2>/dev/null\n" +
                 "printf '#EXTM3U\\n#EXT-X-VERSION:3\\n#EXTINF:2.0,\\nseg_000000.ts\\n' > \"$playlist\"\n" +
@@ -100,16 +118,45 @@ public final class MimDirectHttpTest {
             check(capabilities.body.contains("\"sessionQualityRevision\":1"),"Optional quality revision missing");
             check(capabilities.body.contains("\"responsiveHlsRevision\":1"),"Missing HTTP responsive capability");
             check(capabilities.body.contains("\"bufferAdaptationRevision\":1"),"Missing buffer controller capability");
+            check(capabilities.body.contains("\"adaptiveStartupRevision\":1"),"Missing optional native startup capability");
+            check(capabilities.body.contains("\"continuousTsRevision\":1"),"Missing optional continuous capability");
             check(http("GET",apiPort,"/v1/direct/buffer",null).status==405,"Buffer mutation allowed GET");
             check(http("POST",apiPort,"/v1/direct/buffer/other",null).status==404,"Buffer exact-path guard missing");
             check(http("POST",apiPort,"/v1/direct/buffer?token=missing&reportId=1&positionMs=0&bufferMs=0",null).status==409,"Foreign buffer report accepted");
             String responsiveQuery="/v1/direct/start?source="+URLEncoder.encode(source.toString(),"UTF-8")+"&mode=transcode&hlsProfile=responsive";
+            Response continuous=http("POST",apiPort,responsiveQuery+"&delivery=continuous-ts",null);
+            check(continuous.status==200&&continuous.body.contains("\"streamTransport\":\"continuous-ts\""),continuous.body);
+            java.util.Map<String,Object> continuousMeta=MiniJson.object(continuous.body);
+            int mediaPort=((Number)continuousMeta.get("continuousTsPort")).intValue();
+            String continuousToken=field(continuous.body,"sessionToken"),continuousPath=field(continuous.body,"mediaUrl");
+            HttpURLConnection mediaConnection=(HttpURLConnection)new URL("http://127.0.0.1:"+mediaPort+continuousPath+"?offset=0").openConnection();
+            mediaConnection.setReadTimeout(3000);
+            check(mediaConnection.getResponseCode()==200&&continuousToken.equals(mediaConnection.getHeaderField("X-Vibe-Epoch"))&&"0".equals(mediaConnection.getHeaderField("X-Vibe-Byte-Start")),"Continuous HTTP identity missing");
+            check(mediaConnection.getInputStream().read()!=-1,"Continuous output had no bytes");mediaConnection.disconnect();
+            OwnedTsBuffer.Reader retained=direct.get(continuousToken).continuousBytes.open(0);
+            websocket(mediaPort,continuousPath,false);
+            check(retained.read(new byte[1],0,1)==1,"Rejected WS handshake retired the existing byte lease");retained.close();
+            check(websocket(mediaPort,continuousPath,true).equals("{\"revision\":1,\"epoch\":\""+continuousToken+"\",\"offset\":0}"),"WS exact-source/offset witness differs");
+            check(http("GET",mediaPort,continuousPath+"?offset=9999999",null).status==409,"Future/unknown byte offset accepted");
+            check(http("POST",apiPort,"/v1/direct/quality/prepare?token="+continuousToken+"&startMs=0&videoKbps=1000",null).status==409,"Unqualified continuous handoff accepted");
+            check(http("POST",apiPort,"/v1/direct/teardown?token="+continuousToken,null).status==200,"Continuous cleanup failed");
+            check(http("GET",mediaPort,continuousPath+"?offset=0",null).status==404,"Retired continuous owner served bytes");
             Response responsive=http("POST",apiPort,responsiveQuery,null);
             check(responsive.status==200&&responsive.body.contains("\"hlsProfile\":\"responsive\"")&&responsive.body.contains("\"startupBurstSeconds\":0"),responsive.body);
             check(http("POST",apiPort,"/v1/direct/teardown?token="+field(responsive.body,"sessionToken"),null).status==200,"Responsive HTTP cleanup failed");
             check(http("POST",apiPort,responsiveQuery.replace("hlsProfile=responsive","hlsProfile=invalid"),null).status==400,"Invalid HTTP profile accepted");
             check(http("POST",apiPort,responsiveQuery.replace("mode=transcode","mode=copy"),null).status==400,"Copy HTTP profile accepted");
             check(http("POST",apiPort,responsiveQuery+"&adaptiveMinimumKbps=7000",null).status==400,"Invalid startup bounds accepted");
+            check(http("POST",apiPort,responsiveQuery+"&adaptiveStartup=true",null).status==400,"Startup accepted without explicit range");
+            Response seeded=http("POST",apiPort,responsiveQuery+"&videoKbps=4000&adaptiveMinimumKbps=250&adaptiveStartup=true",null);
+            check(seeded.status==200&&seeded.body.contains("\"videoTargetKbps\":1000")&&seeded.body.contains("\"videoCeilingKbps\":4000")&&seeded.body.contains("\"adaptiveStartupRevision\":1"),seeded.body);
+            String seedToken=field(seeded.body,"sessionToken");
+            Response seedSeek=http("POST",apiPort,"/v1/direct/restart?token="+seedToken+"&startMs=42000",null);
+            check(seedSeek.status==200&&seedSeek.body.contains("\"videoTargetKbps\":1000")&&seedSeek.body.contains("\"videoCeilingKbps\":4000")&&seedSeek.body.contains("\"adaptiveStartupRevision\":1"),seedSeek.body);
+            check(http("POST",apiPort,"/v1/direct/teardown?token="+field(seedSeek.body,"sessionToken"),null).status==200,"Seeded seek cleanup failed");
+            Response floor=http("POST",apiPort,responsiveQuery+"&videoKbps=4000&adaptiveMinimumKbps=3000&adaptiveStartup=true",null);
+            check(floor.status==200&&floor.body.contains("\"videoTargetKbps\":3000"),floor.body);
+            check(http("POST",apiPort,"/v1/direct/teardown?token="+field(floor.body,"sessionToken"),null).status==200,"Floor cleanup failed");
             Response adjusted=http("POST",apiPort,responsiveQuery+"&videoKbps=4000&adaptiveMinimumKbps=1000",null);
             check(adjusted.status==200&&adjusted.body.contains("\"maximumKbps\":4000")&&adjusted.body.contains("\"minimumKbps\":1000"),adjusted.body);
             String adjustedToken=field(adjusted.body,"sessionToken");
@@ -124,6 +171,8 @@ public final class MimDirectHttpTest {
                     dvdStatus.body);
             check(http("GET", apiPort, "/v1/dvd/status?mode=invalid", null).status == 400,
                     "invalid DVD status mode was accepted");
+            Response webDvd=http("GET",apiPort,"/v1/dvd/status?mode=web",null);
+            check(webDvd.status==200&&webDvd.body.contains("\"mode\":\"web\""),"typed browser DVD status unavailable");
             String query = "?source=" + URLEncoder.encode(source.toString(), "UTF-8") +
                     "&mode=copy&active=true&startMs=0";
             Response started = http("POST", apiPort, "/v1/direct/start" + query, null);

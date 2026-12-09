@@ -457,7 +457,7 @@ CATEGORIES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "caption_side_channel.api_port",
     )),
     ("Hardware Setup", (
-        "hardware.backend", "hardware.hardware_decode",
+        "hardware.backend", "hardware.linux_render_device", "hardware.hardware_decode", "hardware.direct_hardware_decode",
         "hardware.active_file_hardware_decode", "capabilities.selectedBackend",
         "capabilities.ffmpegVersion",
     )),

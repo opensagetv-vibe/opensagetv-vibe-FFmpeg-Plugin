@@ -10,6 +10,13 @@ import sage.DVDStreamTransform;
 import sage.DVDStreamTransformRequest;
 
 public final class PluginSmokeTest {
+  private static void bridgeRegistered(boolean expected) throws Exception {
+    java.lang.reflect.Field service = PushAudioBridge.class.getDeclaredField("service");
+    service.setAccessible(true); // Own plugin state only, never SageTV/Core reflection.
+    if ((service.get(null) != null) != expected)
+      throw new AssertionError("Push audio bridge registration expected=" + expected);
+  }
+
   public static void main(String[] args) throws Exception {
     Path home=Paths.get(args[0]);
     System.setProperty("vibe.ffmpeg.sageHome",home.toString());
@@ -31,6 +38,10 @@ public final class PluginSmokeTest {
     if(!Files.isExecutable(mim) || !Files.isExecutable(ffmpeg) || !Files.isExecutable(ffprobe) || !Files.isExecutable(canonical) || !Files.isExecutable(home.resolve("SageTVTranscoder")))
       throw new AssertionError("startup did not repair Linux executable permissions");
     if(!Arrays.asList(p.getConfigSettings()).contains("capabilities.software.usable")) throw new AssertionError("virtual settings missing");
+    if(!"true".equals(p.getConfigValue("hardware.direct_hardware_decode"))) throw new AssertionError("Existing owned-decode default must remain true");
+    p.setConfigValue("hardware.direct_hardware_decode","false");
+    if(!"false".equals(p.getConfigValue("hardware.direct_hardware_decode"))) throw new AssertionError("Public owned-decode setting readback");
+    p.setConfigValue("hardware.direct_hardware_decode","true");
     if(!"MIM Version (Read-Only)".equals(p.getConfigLabel("status.mimVersion"))) throw new AssertionError(p.getConfigLabel("status.mimVersion"));
     if(!"VAAPI (Read-Only)".equals(p.getConfigLabel("hardwareTest.vaapi.pipeline"))) throw new AssertionError(p.getConfigLabel("hardwareTest.vaapi.pipeline"));
     if(!"Backend (Read-Only)".equals(p.getConfigLabel("capabilities.selectedBackend"))) throw new AssertionError(p.getConfigLabel("capabilities.selectedBackend"));
@@ -46,6 +57,15 @@ public final class PluginSmokeTest {
     if(!"healthy".equals(p.getConfigValue("health.runtime"))) throw new AssertionError(p.getConfigValue("health.runtime"));
     if(!"Not Run".equals(p.getConfigValue("hardwareTest.summary"))) throw new AssertionError(p.getConfigValue("hardwareTest.summary"));
     p.setConfigValue("hardware.backend","vaapi");
+    if(!"/dev/dri/renderD128".equals(p.getConfigValue("hardware.linux_render_device"))) throw new AssertionError("render default changed");
+    p.setConfigValue("hardware.linux_render_device","/dev/dri/renderD129");
+    if(!"/dev/dri/renderD129".equals(p.getConfigValue("hardware.linux_render_device"))) throw new AssertionError("render selection not persisted");
+    if(HardwareDeviceSelection.protocolVersion()!=1 || !"/dev/dri/renderD129".equals(HardwareDeviceSelection.linuxRenderDevice())) throw new AssertionError("shared read-only device contract");
+    for(String invalid:new String[]{"/dev/sda","/dev/dri/../sda","/dev/dri/renderD127","/dev/dri/renderD256","/dev/dri/renderD129\n","/dev/dri/renderD129;id"}) {
+      p.setConfigValue("hardware.linux_render_device",invalid);
+      if(!"/dev/dri/renderD129".equals(p.getConfigValue("hardware.linux_render_device"))) throw new AssertionError("invalid render selection wrote INI");
+    }
+    p.setConfigValue("hardware.linux_render_device","/dev/dri/renderD128");
     String changed=new String(Files.readAllBytes(runtime.resolve("ffmpeg.real.ini")),StandardCharsets.UTF_8);
     if(!changed.contains("; keep this comment") || !changed.contains("unknown_future_key=preserve-me") || !changed.contains("backend=vaapi")) throw new AssertionError(changed);
     if(!Files.isRegularFile(runtime.resolve("ffmpeg.real.ini.bak"))) throw new AssertionError("backup missing");
@@ -124,6 +144,39 @@ public final class PluginSmokeTest {
     String restored=new String(Files.readAllBytes(runtime.resolve("ffmpeg.real.ini")),StandardCharsets.UTF_8);
     if(!restored.contains("backend=software")) throw new AssertionError(restored);
     if(!Files.isRegularFile(runtime.resolve("ffmpeg.real.ini.bak"))) throw new AssertionError("restore backup missing");
+    p.stop(); upgraded.stop();
+    bridgeRegistered(false);
+    // Initial start/refresh must register only after the owned HTTP service is
+    // operational. Disabled, failed and stopped services must not stay visible.
+    int udpPort;
+    try (java.net.DatagramSocket free = new java.net.DatagramSocket(0)) {
+      udpPort = free.getLocalPort();
+    }
+    int httpPort;
+    try (java.net.ServerSocket free = new java.net.ServerSocket(0)) {
+      httpPort = free.getLocalPort();
+    }
+    p.setConfigValue("caption_side_channel.bind_address", "127.0.0.1");
+    p.setConfigValue("caption_side_channel.api_port", String.valueOf(httpPort));
+    p.setConfigValue("caption_side_channel.port_base", String.valueOf(Math.min(udpPort, 65000)));
+    p.setConfigValue("caption_side_channel.pool_size", "1");
+    try {
+      p.setConfigValue("caption_side_channel.enabled", "true");
+      bridgeRegistered(true);
+      p.stop(); bridgeRegistered(false);
+      p.start(); bridgeRegistered(true);
+      p.setConfigValue("caption_side_channel.mim_direct_enabled", "false");
+      bridgeRegistered(true);
+      p.setConfigValue("caption_side_channel.enabled", "false");
+      bridgeRegistered(false);
+      p.setConfigValue("caption_side_channel.enabled", "true");
+      bridgeRegistered(true);
+      try (java.net.ServerSocket occupied = new java.net.ServerSocket(0)) {
+        p.setConfigValue("caption_side_channel.api_port", String.valueOf(occupied.getLocalPort()));
+        bridgeRegistered(false);
+      }
+    } finally { p.stop(); }
+    bridgeRegistered(false);
     System.out.println("PluginSmokeTest PASS");
   }
 }

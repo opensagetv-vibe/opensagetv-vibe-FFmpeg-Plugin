@@ -19,12 +19,13 @@ import sage.SageTVPluginRegistry;
  * API and the companion STVi both call these methods, which edit the INI file.
  */
 public final class SageTVFFmpegPlugin implements SageTVPlugin {
-    public static final String VERSION = "0.1.36";
+    public static final String VERSION = "0.1.42";
     private final RuntimePaths paths;
     private final MimRuntime mim;
     private final LauncherRepair launcher;
     private final CaptionSideChannelService captions;
     private final MimDirectSessionService directMedia;
+    private final ContinuousPushService continuousPush;
     private CaptionSideChannelHttpServer captionHttp;
     private volatile String lastAction = "";
     private volatile long restoreConfirmationUntilMs;
@@ -60,10 +61,12 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
     private static final Map<String, Setting> SETTINGS = new LinkedHashMap<String, Setting>();
     static {
         add("general.enabled", "general", "enabled", "true", CONFIG_BOOL, null, "MIM Enabled");
-        add("stdinctrl.runtime_bitrate_control", "stdinctrl", "runtime_bitrate_control", "false", CONFIG_BOOL, null, "Allow In-Place Bitrate Control (Linux QSV)");
+        add("stdinctrl.runtime_bitrate_control", "stdinctrl", "runtime_bitrate_control", "false", CONFIG_BOOL, null, "Allow In-Place Hardware Bitrate Control");
         add("hardware.backend", "hardware", "backend", "auto", CONFIG_CHOICE,
                 new String[]{"auto","vaapi","qsv","nvenc","amf","d3d12va","software"}, "Hardware Backend");
+        add("hardware.linux_render_device", "hardware", "linux_render_device", "/dev/dri/renderD128", CONFIG_TEXT, null, "Linux Render Device");
         add("hardware.hardware_decode", "hardware", "hardware_decode", "false", CONFIG_BOOL, null, "GPU Decode");
+        add("hardware.direct_hardware_decode", "hardware", "direct_hardware_decode", "true", CONFIG_BOOL, null, "Owned Stream GPU Decode");
         add("hardware.active_file_hardware_decode", "hardware", "active_file_hardware_decode", "false", CONFIG_BOOL, null, "Live/Growing GPU Decode");
         add("closed_captions.preserve_a53cc", "closed_captions", "preserve_a53cc", "true", CONFIG_BOOL, null, "Preserve CEA-608/708 (A/53)");
         add("caption_side_channel.enabled", "caption_side_channel", "enabled", "false", CONFIG_BOOL, null, "Fixed Caption Side Channel");
@@ -91,10 +94,43 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         captions = new CaptionSideChannelService(paths);
         directMedia = new MimDirectSessionService(paths,
                 new SageMediaSourceAuthorizer(), captions);
+        continuousPush=new ContinuousPushService(paths,new ContinuousPushService.Properties(){
+            public void put(String key,String value)throws Exception{sage.SageTV.api("SetProperty",new Object[]{key,value});}
+            public void remove(String key)throws Exception{sage.SageTV.api("RemoveProperty",new Object[]{key});}
+            public String[] names()throws Exception{
+                Object value=sage.SageTV.api("GetSubpropertiesThatAreLeaves",new Object[]{"media_server/transcode_quality/"});
+                return value instanceof String[]?(String[])value:new String[0];
+            }
+        },()->{
+            try{return ContinuousPushService.supported(paths,mim.capabilities(false).json);}
+            catch(Exception unavailable){return false;}
+        }).withRuntimeBackend(()->{
+            try{return RuntimeBitrateControl.backend(mim.capabilities(false).json);}
+            catch(Exception unavailable){return "";}
+        }).withStartup(()->{
+            try{Map<String,Object> caps=mim.capabilities(false).json;Object revision=caps.get("pushStartupRevision");return ContinuousPushService.platformSupported(paths,caps)&&revision instanceof Number&&((Number)revision).doubleValue()==1;}
+            catch(Exception unavailable){return false;}
+        }).withFastStop(()->{
+            try {
+                Object revision=mim.capabilities(false).json.get("pushFastStopRevision");
+                return ContinuousPushService.platformSupported(paths,mim.capabilities(false).json) && revision instanceof Number && ((Number)revision).doubleValue()==1;
+            } catch(Exception unavailable){return false;}
+        }).withPipeline(()->{
+            try {
+                Object revision=mim.capabilities(false).json.get("pushCaptionWaitRevision");
+                return ContinuousPushService.platformSupported(paths,mim.capabilities(false).json) && revision instanceof Number && ((Number)revision).intValue()==1;
+            } catch(Exception unavailable){return false;}
+        }).withAudio(()->{
+            try {
+                Object revision=mim.capabilities(false).json.get("pushAudioSelectionRevision");
+                return ContinuousPushService.platformSupported(paths,mim.capabilities(false).json) && revision instanceof Number && ((Number)revision).doubleValue()==1;
+            }catch(Exception unavailable){return false;}
+        });
         if (reset) resetConfig();
     }
 
     public void start() {
+        try{continuousPush.clearAbandonedProfiles();}catch(Exception cleanup){log("Unable to retire abandoned Push profiles");}
         try { ensureLiveIni(); } catch (Exception e) { log("Unable to prepare INI: " + e); }
         String runtimePermissions = mim.repairExecutablePermissions();
         if (!"OK".equals(runtimePermissions)) {
@@ -221,6 +257,9 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         try {
             Setting mapped = SETTINGS.get(setting);
             if (mapped != null) {
+                if ("hardware.linux_render_device".equals(setting) &&
+                        (value == null || !value.matches("/dev/dri/renderD(?:12[89]|1[3-9][0-9]|2[0-4][0-9]|25[0-5])")))
+                    throw new IllegalArgumentException("Canonical Linux DRM render node128..255 required");
                 IniDocument ini = loadIni();
                 ini.set(mapped.section, mapped.key, value == null ? "" : value);
                 ini.saveWithBackup();
@@ -285,7 +324,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         if (setting != null && setting.startsWith("hardwareTest.")) return "";
         if (setting != null && setting.startsWith("health.")) return "";
         if ("action.runHardwareTest".equals(setting)) return "Runs bounded synthetic decode, hardware-filter, encode, and full-pipeline tests. It does not change the selected backend or live INI.";
-        if ("action.runBitrateTest".equals(setting)) return "Runs a bounded synthetic Linux QSV 6 -> 2 -> 2.5 Mbps test. Stop playback first; recordings and other transcodes are protected. Result and measured rates are saved under the plugin reports folder. User INI and stock files are unchanged.";
+        if ("action.runBitrateTest".equals(setting)) return "Runs a bounded synthetic 6 -> 2 -> 2.5 Mbps test using qualified QSV/NVENC, Windows AMF or the explicitly qualified WSL VAAPI profile. Stop playback first; recordings and other transcodes are protected. Measured rates are saved in the plugin reports folder. User INI and stock files are unchanged.";
         if ("action.exportHardwareReport".equals(setting)) return "Exports the latest credential-free JSON result to the server plugin reports directory. Run the hardware test first.";
         if ("action.restoreDefaultIni".equals(setting)) return "Press twice within 15 seconds. The current live INI is backed up before the default is restored.";
         if (setting != null && setting.startsWith("action.")) return "Server-side maintenance action; stock ffmpeg is never replaced.";
@@ -303,7 +342,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         if ("action.last".equals(setting)) return "Last Maintenance Result (Read-Only)";
         if ("action.reload".equals(setting)) return "Reload Status and Hardware";
         if ("action.runHardwareTest".equals(setting)) return "Run Hardware Test";
-        if ("action.runBitrateTest".equals(setting)) return "Test Bitrate Adaptation (Linux QSV)";
+        if ("action.runBitrateTest".equals(setting)) return "Test Hardware Bitrate Adaptation";
         if ("runtimeBitrateTest.status".equals(setting)) return "Bitrate Test Result (Read-Only)";
         if ("runtimeBitrateTest.reportPath".equals(setting)) return "Bitrate Test Report (Read-Only)";
         if ("action.exportHardwareReport".equals(setting)) return "Export Hardware Report";
@@ -378,8 +417,11 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
                     ini.get("caption_side_channel", "bind_address", "0.0.0.0").trim(),
                     integer(ini.get("caption_side_channel", "api_port", "31910"), 31910),
                     captions, directMedia,new DirectWatchRecoveryService(
-                            DirectWatchSnapshot.STOCK_API,() -> System.nanoTime()/1_000_000L));
+                            DirectWatchSnapshot.STOCK_API,() -> System.nanoTime()/1_000_000L)).withPush(continuousPush);
             captionHttp.start();
+            // Refresh first tears down the prior owner. Publish only the new,
+            // operational service, including on initial startup and reconfigure.
+            PushAudioBridge.register(continuousPush);
             return true;
         } catch (Exception failure) {
             if (captionHttp != null) captionHttp.stop();
@@ -393,6 +435,8 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
     }
 
     private synchronized void stopCaptionServices() {
+        PushAudioBridge.unregister(continuousPush);
+        try{continuousPush.close();}catch(IOException cleanup){log("Continuous Push profile cleanup incomplete");}
         if (captionHttp != null) captionHttp.stop();
         captionHttp = null;
         captions.close();

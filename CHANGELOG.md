@@ -1,5 +1,293 @@
 # Changelog
 
+## 0.1.42 beta release preparation (2026-12-09)
+
+- Consolidate optional continuous Transcoded Push, source audio controls,
+  hardware encoder options and shared buffer-driven adaptation since0.1.36.
+- Include MIM0.4.40 runtime dependencies and align reported provider/package
+  versions to42. Preserve stock Core/FFmpeg, settings and safe missing-plugin
+  fallback. Revalidated stock-JAR/native launcher/package gates pass.
+- Existing Intel/NVIDIA/RX5500 physical matrices retain exact platform scope;
+  experimental WSL Mesa qualification remains paused and is not bundled.
+
+## 0.1.42 development — MIM40 growing-source seeks
+
+- FFMPEG-WIN-004 now qualifies actual native Windows172 and dedicated WSL
+  RTX2060 provider41/wrapper40 installs, settings diagnostics and affected
+  consumers through the normal manager. Protected native37/Linux20 and INI
+  survive installation; no engine/Core substitution or universal GPU claim.
+
+- Package MIM40's bounded source-keyframe byte-window correction through the
+  normal plugin manager. Provider JAR code remains41; no engine/Core/INI change.
+  Independent source-frame reference, fresh Non-Pro/browser growing paths and
+  final settings6002/2005/2486kbps/same encoder/decode pass on native RX5500.
+  Later FFMPEG-WIN-004 physically qualifies returned172 native/WSL40 to its
+  separate recorded scope; no universal GPU claim.
+
+## 0.1.41 development — explicit Linux render device
+
+- Expose MIM's existing Linux render-node setting in Hardware Setup and the
+  public plugin configuration API. Canonical renderD128..255 only; existing
+  default128 is preserved. Multi-GPU RX5500 commissioning uses129 instead of
+  onboard Radeon128, without manual INI changes or a Core patch. Physical
+  qualification is scoped complete in FFMPEG-AMD-LINUX-001/STOCK-013; not a
+  universal AMD/VAAPI or other-platform PASS.
+
+## 0.1.40 development — qualified WSL VAAPI rate control
+
+- Negotiate the exact runtime-qualified RX5500/Mesa26.2.4/WSL profile, native
+  CBR submission plus produced-progress receipts, existing bounds/owner/cooldown
+  and fixed/switching fallback. Final portable settings output5964/1995/2493kbps,
+  full Media3/legacy HLS/Push, focused GSY and Chrome/WebKit native-rate consumers,
+  site-Off and final stock/settings restoration pass FFMPEG-AMD-WSL-002.
+- Recover Direct/HLS availability from a transient initial capability failure
+  using the existing identity-bound metadata cache, without replaying a media
+  command, changing user settings or overriding explicit Off/close.
+- Allow15s for cold capability subprocesses; status remains7s. The previous
+  common7s budget could kill WSL multi-backend probes before JSON, leaving
+  both clients without optional rate control. An8s cold-response regression,
+  warm-cache reuse, full local plugin suite and actual final client consumers
+  pass FFMPEG-AMD-WSL-002; no ordered request replay.
+
+## 0.1.39 development — native Windows AMF rate bridge
+
+- Require new engine AMF capability and native target/peak receipt plus output
+  progress before acknowledging owned H264 AMF rate changes. Preserve explicit
+  opt-ins, bounds, cooldowns and safe old-engine/fixed/switching fallback.
+- Optional Transcoded Push may negotiate AMF through the existing owned route.
+  RX5500 settings self-test, eight Non-Pro rows, actual slow-link recovery and
+  Chrome/WebKit in-place/seek pass; native stock/settings/restoration verify.
+  See FFMPEG-AMD-WIN-002 result for scope and explicit limitations.
+
+## 0.1.38 development - disabled MIM stock fallback
+
+- FFMPEG-AMD-WIN-001 completes RX5500 native-first and separate WSL provider/
+  Non-Pro/browser acceptance, including real growing/constrained recovery and
+  final stock/settings/tuner/zero-owner preservation. Native MIM35/Linux36 are
+  installed through the normal manager; engine/INI/Core unchanged. AMF/VAAPI
+  in-place and driver limits remain non-PASS; no Pro or publication change.
+
+- FFMPEG-INTEL-WIN-001 completes native185 installed-provider qualification,
+  including actual supported recorded and real growing Non-Pro/browser routes.
+  Stock36/engines/effective INI/setup, tuner release and zero-owner/power-task
+  restoration verify. Unsupported GPU and older Chromium WS failure rows remain
+  explicit. No new plugin binary, Core/Pro/WSL or publication change in closure.
+
+- Drain bounded MIM query output concurrently with process execution. Native
+  Windows hardware diagnostics previously blocked on an8.9KB report and hit
+  the120s timeout despite completing in8.7s with file-drained output. Preserve
+  byte/time limits, nonzero-exit rejection, cancellation and child ownership.
+  MIM-INTEL-WIN-001 owns installed acceptance; no stock/GPU setting changes.
+
+- The plugin-owned launchers now check the authoritative INI before spawning.
+  Disabled or partial/missing-config MIM selects untouched stock FFmpeg, instead
+  of starting MIM and stopping on exit78. Started process errors are propagated,
+  never retried as a second stream. Windows canonical launcher copies resolve
+  the same exact SageTV root as the Linux bridge. Existing enabled routing,
+  argv, process custody, Core/engines/INI and native Linux defaults stay intact.
+- Forty actual Linux and20 Windows PE launcher cases, actual Non-Pro native/WSL
+  disabled-MIM fallback and enabled-path acceptance pass. Normal-manager1845
+  Linux and1910 native wrapper installation preserve stock/engines/INI and the
+  native previously qualified MIM/JAR. Owning results retain exact scope;
+  FFMPEG-FALLBACK-001 / WSL-001 / WIN-003 are scoped complete, not released.
+
+## Owned decode setting (unreleased0.1.37, MIM-WSL-003)
+
+- Expose existing hardware/direct_hardware_decode through the public plugin
+  API and generated Hardware Setup STVI as Owned Stream GPU Decode, with true
+  default unchanged. Smoke tests verify Off/readback/restore; paired MIM32
+  packages preserve qualified engine and protected Core bytes. The setting
+  supports explicit Software decode/filter plus GPU encode, not an invented
+  full-GPU driver capability. Installed consumer/restoration proof stays owned
+  by the WSL commissioning tasks; no publication implied.
+
+## WSL in-place producer readiness (unreleased, FFMPEG-WSL-001)
+
+- Separate in-place readiness from stream-switching reserve in the shared MIM
+  policy. Require >1s actual published lead for a retained encoder, retaining
+  >5s for switching/old callers and fresh-publication, valid-position and
+  surrounding producer/ownership/error guards. Both Direct and Web consumers
+  use the optional method; no client can override an unavailable producer.
+- Actual WSL observation retained a healthy full-GPU producer but only3-4s
+  ahead, so the old handoff threshold prevented recovery decisions. A browser
+  or Android-only change cannot correct the provider-owned readiness gate.
+  Full provider suite passes; physical/installed consumer qualification remains
+  owned by FFMPEG-WSL-001/WEB-162/TRANSPORT-038, not inferred from unit tests.
+
+## Windows NVENC / Transcoded Push (unreleased, 2026-12-06)
+
+- Negotiate MIM0.4.26 Windows/NVENC revisions for optional same-process Direct
+  rate control and stock continuous Push. Old runtimes and Windows QSV refuse
+  the optional controls; ordinary stock fallback remains available.
+- Require the native Windows generation's live kernel marker before choosing
+  a producer, avoiding stale-generation ownership after forced termination.
+- Enable the settings bitrate diagnostic on qualified Windows NVENC. Author
+  its looping fixture with intra-only GOPs so source cuts do not invalidate
+  the unchanged strict timestamp oracle. Full provider tests pass.
+- Share the identity-bound capability snapshot between runtime facades, so
+  client capability negotiation reuses the already completed startup probe.
+  Explicit reload, INI/engine/wrapper changes and runtime-failure markers still
+  invalidate it; a failed probe never becomes a permanent positive cache.
+
+## FFMPEG-NVENC-003 extended provider qualification (2026-12-05, unreleased)
+
+- Qualify independent concurrent owners, output-rate isolation, bounded lease
+  admission and consumer recovery on the installed225 RTX2060 provider.
+  External active-file and HEVC feasibility results remain separately scoped.
+- No Java/provider/runtime package update is needed: the discovered outage
+  defects belong to the Web/Android HLS loaders and are corrected there.
+  Keep stock files, engine/INI bytes, opt-in defaults and unsupported fallback.
+
+## In-place NVIDIA runtime control (unreleased, 2026-12-05)
+
+- Negotiate MIM0.4.25's optional NVENC revision, acknowledge native RC updates
+  plus continuing output, and hold on an actual reconfigure error or timeout.
+- Reuse the existing shared controller, per-process Direct ownership and
+  per-generation stock Push profiles. Select a qualified actual backend rather
+  than forcing QSV. Existing site/session opt-ins and fallback remain.
+- Settings self-test now supports the qualified NVIDIA backend. Stock Core,
+  stock FFmpeg, engine binaries and authoritative INI remain unchanged.
+
+## Software-frame runtime pairing (unreleased, 2026-12-05)
+
+- Pair MIM0.4.24's legacy CPU-frame NVENC/software deinterlace correction.
+  Actual mapper/pixel/Non-Pro acceptance is owned by MIM-DEINT-001/STOCK-009.
+  Wrapper-only normal-manager225034317 preserves stock20, installed Java,
+  engine/default/live INI bytes; local paired package gate passes.
+- No new Java API, server defaults,175/232 update or publication. Keep actual
+  software filtering distinct from NVENC hardware encoding/full GPU processing.
+
+## NVIDIA runtime qualification (unreleased, 2026-12-04)
+
+- Package MIM0.4.23's NVENC-only minimum-frame probe correction, preserving
+  qualified engines and live INI. Install development snapshot213235 through
+  the normal SageTV manager on isolated stock Ubuntu225/RTX2060.
+- Actual H.264/HEVC, full GPU pipeline, selected-only AAC, Non-Pro and both
+  host-browser delivery/adaptation gates pass their documented scopes.
+  NVIDIA uses qualified HLS stream switching; QSV-only in-place capability
+  remains unavailable rather than falsely advertised. No Core replacement.
+
+## ADAPT-006 successful automatic ramps (unreleased, 2026-12-03)
+
+- Separate successful changes from consecutive unconfirmed attempts in shared
+  buffer adaptation and presented Direct handoff custody. Preserve cooldown,
+  min/max, one pending replacement, manual-test and legacy-failure safeguards.
+- Full virtual8000 ramp, failure/reset/pressure and provider regressions pass.
+  Normal-manager Java-only063925/JAR39f7299c and actual Chrome/Non-Pro Media3
+  seven-step8000 ramps, WebKit/legacy third changes and both-client pressure/
+  seek/restoration pass scoped gates. Native/INI/stock20 preserved; physical
+  phone/WAN/other vendors and publication are not claimed. See ADAPT-006 results.
+
+## PUSH-AUDIO-002 optional source menu (unreleased, 2026-12-02)
+
+- Add exact lease/load source inventory and idempotent source selection for
+  Transcoded Push's Android menu, retaining a single encoded audio track.
+- Full provider tests pass; stock232124920/aa4b09c5 is manager-installed with
+  stock20 unchanged. Actual Non-Pro Media3/legacy tones, STV/one output,
+  seek/source-reset/disabled fallback and final restoration pass. PUSH-AUDIO-002
+  is scoped complete; no Pro175 deployment or publication.
+
+## PUSH-AUDIO-001 optional stock source audio (unreleased, 2026-12-02)
+
+- Publish the typed audio selector only after successful service start; keep
+  disable/failure/Stop unavailable. Lifecycle/full provider regressions pass.
+- Normal-manager stock232092800 and Non-Pro1222 expose original STV source
+  labels with one output; actual second440Hz HDMI, seek/new-source/disabled
+  fallback pass. No ownership bypass/Core/real-engine change or publication.
+
+## STARTUP-CACHE-001 identity-bound capabilities (unreleased, 2026-12-02)
+
+- Replace30s successful-capability expiry with per-runtime-owner identity-bound
+  single-flight reuse; retain sparse older capability JSON, forced setting/tool/
+  marker invalidation and bounded error retry. No source metadata cache.
+- Full provider/focused identity/concurrency/negative tests, normal-manager
+  stock232013600/JAR835f5ab0, Non-Pro1215 affected GPU/caption/audio/seek/EOF
+  and host browser controls pass.31.1s API comparison drops385-403ms/four native
+  starts to49-95ms/zero; not a universal startup-speed guarantee. Stock20,
+  engines/INI/settings and independent final idle state preserved. No release.
+
+## PUSH-STOP-001 negotiated obsolete-Push shutdown (unreleased, 2026-12-02)
+
+- Add the private abandoned-output hint only for exact Linux runtime revision1;
+  old/missing/Windows capability retains the existing profile. Stock Core
+  still owns source/seek/process lifetime; this does not introduce persistent
+  seeking or alter HLS routing.
+- Full provider/native boundary suites, normal-manager stock232003523 exact
+  bytes and current1214 Non-Pro Exo/GSY/CEA/audio/seek/EOF plus independent host
+  Chrome/WebKit HLS controls pass. Final stock20/engines/INI/sitefalse/activity0
+  verify. Consumer timings/limits remain in Android TRANSPORT-017 result.
+  No Pro, Windows runtime or publication claim.
+
+## AUDIO-SELECT-001 selected audio (unreleased, 2026-12-01)
+
+- Add optional revision1 source audio inventory/selection to Direct HLS and
+  native continuous TS. Map only the chosen source stream and preserve it
+  through seek/quality; use that stream for Source codec/bitrate options.
+- Reject absent explicit indices before replacing current playback. Existing
+  clients, unnegotiated Copy, Core, stock FFmpeg, native runtime and shared INI
+  stay unchanged. Normal-manager stock232175507/0313bb11 readback passes.
+- Real first1000Hz/second440Hz/seek-retained440Hz output has exactly one AAC
+  track; same550kbps D1 mux falls from~930 to790-800kbps. Provider policy and
+  fake-producer lifecycle pass. Affected Non-Pro1206 four player variants and
+  HLS/HTTP/WS selection/seek, HLS/WS in-place retention and independent Web
+  Chrome/WebKit16 stages pass. Exact settings/20stock/runtime/INI restoration
+  passes; no physical Safari, Pro, Windows or publication claim.
+
+## DVD-WEB-001 typed browser DVD profile (unreleased, 2026-12-01)
+
+- Extend the existing finite stock DVD service with H.264/AAC TS and bounded
+  physical audio identity, preserving existing SPU maps and MIM lifetime.
+- Supply a fixed public installed-engine capability for copy-only Web HLS
+  packaging, independent of global MIM always policy. Add `web` status queries.
+- Preserve original service modes, shared GPU/fallback policy, native engines
+  and stock files. Full provider and actual stock232 browser gates pass;
+  no second video encode, Core/native replacement, Android or publication change.
+
+## ADAPT-003 recent-pressure persistence (unreleased, 2026-12-01)
+
+- Keep recent proven low-buffer pressure through brief segment refills below
+  five seconds, so recurring underruns do not continually reset the downshift
+  counter. Healthy reserve or ten seconds without pressure clears the history.
+- Preserve existing rate floors/ceilings, cooldowns, source/epoch/eligibility
+  ownership, strict fallback and recovery. No bandwidth estimate, encoder/native
+  change, Core modification or silent saved-minimum reduction.
+- Java-only stock232 manager qualification belongs to WEB-139; Android feedback
+  parity is separately planned, not inferred from the shared provider build.
+
+## ADAPT-002 remote-first lifecycle policy (unreleased, 2026-12-01)
+
+- Optional startupPolicyVersion1 chooses a conservative min/max-bounded seed
+  and remembers recent healthy same-source output across seek epochs. Pressure,
+  age and clock guards prevent reuse of unsafe evidence; test overrides and
+  ineligible/unknown observations cannot teach a rate.
+- Existing observe advice, hysteresis, recovery and handoff budgets remain;
+  this is one pure Java capability, not a native encoder/INI/Core change or
+  automatic enrollment of older clients. Android integration remains held.
+
+## TRANSPORT-005 caption-safe GPU Push (unreleased, 2026-12-01)
+
+- Add optional pipeline-only public-quality lease independently of runtime
+  bitrate opt-in; require negotiated native caption wait and refuse rate
+  mutations for fixed-rate leases. Existing caption service/producer ownership
+  remains, with conservative old/missing capability fallback.
+- Manager0.1.36.20261201.012642/JAR68d59fdb/native3c199975 and stock20 readback,
+  full provider/native suites, three Non-Pro Push GPU/caption/seek rows and HLS
+  control/HDMI pass. Sitefalse/preferences/power restore. No Core/stock FFmpeg/
+  INI/engine edit, publication or universal platform/vendor claim.
+
+## TRANSPORT-003 continuous Push control (unreleased, 2026-11-28)
+
+- Register bounded named-quality profiles through public SageTV properties;
+  keep separate HTTP authorization, exact native generation custody, shared
+  buffer-only adaptation and honest unsupported fixed-rate fallback. No Core,
+  original FFmpeg, INI or existing encoder mutation. Correct omitted stock -ac2
+  default after reproduced AAC PCE decoder failure. Require usable QSV and the
+  standard status directory; ambiguous process identity refuses control.
+- Manager0.1.36.20261128.054053/JAR20dbbfc5,104 entries/stock20 verified. Full
+  provider tests, six affected Non-Pro1195 rows and actual same-process output
+  changes pass; policy/settings/power restore. Linux QSV completed-file only,
+  no live/WAN/all-vendor/Windows qualification or publication.
+
 ## 0.1.36 release preparation - 2026-11-26
 
 - User authorizes beta publication of the qualified output/hardware controls,

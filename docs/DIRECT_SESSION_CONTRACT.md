@@ -1,5 +1,135 @@
 # Optional Direct playback contract
 
+## Native continuous delivery (DIRECT-TS-001)
+
+Numeric `mimDirect.continuousTsRevision=1` plus its bounded media port negotiates
+`delivery=http_ts|websocket_ts` on the existing owned start/restart contract.
+Missing delivery retains HLS. Source authentication, seek epoch, captions,
+selected audio, shared adjustment and teardown stay with that same session.
+The media listener has bounded workers/deadlines and a 2 MiB retained-byte
+window. Its exact-token route and `X-Vibe-Epoch` / `X-Vibe-Byte-Start` witnesses
+must agree before the Android reader consumes bytes. No redirect or arbitrary
+URL proxy is accepted. An interrupted WS reader may request its exact consumed
+offset once through HTTP on the same producer; retired/out-of-window offsets,
+wrong epochs and protocol faults refuse, never replay bytes or seek by guess.
+Stop cancels pending reads and source replacement retires old custody. EOF is
+terminal, not an automatic recording replay. This is continuous TS, not HLS
+segments over a socket; it adds no Web plugin or MCP playback dependency.
+
+## Source-aware adaptive Push startup (PUSH-START-001)
+
+Optional top-level numeric `continuousPushStartupRevision=1` additionally
+requires the native runtime's `pushStartupRevision=1`. Only an explicit
+adaptive/in-place reserve sends `startupPolicy=true`. The ordinary public
+quality remains at the ceiling for old/native-unqualified callers. Before
+launch, the native owner binds a regular completed input's identity and uses
+the shared bounded seed/recent-safe-rate memory. Same-source seek keeps a
+confirmed pressure reduction; different sources reset, and stale high health
+does not force a high start. Unknown/raw/growing inputs retain ordinary
+maximum behavior rather than inventing identity. Strict bounded files,
+atomic replacement and exact generation fencing protect custody. A reduction
+is persisted before it is sent. Primary video options precede the primary
+output; a secondary caption tap must not steal their scope. Stock owns all
+media bytes, FLUSH and file-relative time. No extra producer or Core change.
+
+## AUDIO-SELECT-001 selected audio (development)
+
+Optional numeric `audioSelectionRevision=1` is advertised independently of
+output options. New callers send `outputRevision=1`, `audioSelectionRevision=1`,
+`audioStreamIndex=-1` (automatic) and optional BCP-47 `audioLanguage` at start.
+An explicit nonnegative index is the source FFprobe **absolute stream index**,
+not an audio ordinal, decoder track-group ID or the single output track index.
+Automatic chooses preferred language, then default/primary audio in stable
+source order. An explicit track wins and a missing explicit track refuses
+before allocating a producer. No audio is valid for an automatic silent source.
+
+Responses contain `audioSelection` with revision, selectedStreamIndex and the
+source inventory (streamIndex/codec/language/title). `outputAudioStreams` is
+the mapping contract, not observed packet/decoder evidence; `effectiveOutput`
+separately reports observed `audioStreamCount`. Exactly one audio stream is
+mapped for negotiated clients. Codec/bitrate Source options refer to that
+selected stream, not the first unused track. Automatic resolution is pinned
+to its source identity across seek and adaptive replacements.
+
+An owned `/v1/direct/restart` may carry `audioSelectionRevision=1` and an
+explicit `audioStreamIndex` to change tracks at the supplied file position.
+Invalid/stale choices retain current playback; existing replacement ownership,
+caption leases, cancellation and transport rules apply. Switching audio may
+restart the producer; a bitrate-only in-place reset does not. Old clients and
+unnegotiated Copy retain their existing all-track map. Normal playback never
+requires MCP, and stock Core/FFmpeg, native runtime and shared INI stay intact.
+
+Web's existing AudioTrackPolicy/StreamPlan already emits one selected map;
+WEB-140 verifies that production route rather than replacing it with Android's
+API. Source indices must be reset on a different recording, while a persistent
+language preference remains. Android AUDIO-007 qualifies native menu/seek/rate
+integration independently. Provider/host proof does not certify a device.
+
+## TRANSPORT-005 caption-safe Push pipeline
+
+Optional `pushPipelineRevision=1` is independent of continuous runtime bitrate
+control. POST `/v1/push/pipeline` accepts the same bounded output parameters as
+`/v1/push/reserve` and returns an opaque token/public named-quality format, not
+a media URL. It permits the native `pushCaptionWaitRevision=1` hint only on
+Linux completed-file encodes. Core rebuilds before sending FLUSH, so a profile
+may wait at most two seconds for the existing caption client to reserve its
+replacement listener. Actual claim, not this flag, enables GPU decode/filter.
+Absent taps keep conservative caption-safe decoding. Old callers have no new
+wait; engines, authoritative INI and stock Core are unchanged.
+
+Pipeline-only leases return `fixed_rate_pipeline`; buffer reports keep their
+bounded ownership alive but never adjust bitrate, and explicit rate requests
+refuse. Existing runtime leases retain exact-generation QSV control. Teardown,
+expiry and restart profile cleanup are shared; no duplicate producer/service
+or guessed PID/source association is introduced. This is optional processing
+negotiation, not HLS or all-platform hardware qualification.
+
+## TRANSPORT-003 continuous Push (development qualification)
+
+This is control-only: stock MiniPlayer/FFMPEGTranscoder own the continuous
+MPEG-TS media socket, source, seek/restart and file clock. Android cannot safely
+write another process's encoder stdin through the existing MiniClient protocol.
+Neither filenames, last-job status, a PID guess nor an HLS reservation proves
+that ownership. The unchanged stock compile-contract FFMPEGTranscoder bytecode
+first looks up `media_server/transcode_quality/<selected-format>` through
+Sage.get, before parsing ordinary format fields. The optional plugin uses public
+SetProperty/RemoveProperty calls to register a bounded named profile; no Core
+class, bytecode, server installation file or original FFmpeg is modified.
+
+Numeric `continuousPushRevision=1` requires the matching native runtime and
+site in-place opt-in, actually usable qualified QSV/NVENC and the standard runtime status
+directory. Custom status directories decline control rather than guessing.
+POST `/v1/push/reserve` accepts only typed output/range
+values and returns a private HTTP token plus a non-secret selected format.
+Only that profile carries a random public owner handle into its own MIM argv.
+Every native invocation creates a new generation mailbox; seek restarts cannot
+reuse old commands. Multiple fresh generation claims refuse rather than choose
+one by PID/age. POST buffer reports reuse BufferAdaptiveController's min/max,
+warmup, hysteresis, cooldown and leased commissioning override. No measured
+bandwidth input or permanent rendition ladder is introduced.
+
+Runtime scope is Linux H.264 QSV/NVENC or Windows H.264 NVENC file input, explicit in-place client
+selection and enabled site policy. Require the encoder's matching target/reset
+AND two seconds of subsequent produced media before applied acknowledgement.
+Ambiguous writes/ACK hold control, never replay a bitrate delta. Missing/old/
+disabled providers, unsupported output/players, live inputs and stream-switching
+selection retain fixed-rate stock Push with an honest diagnostic. This is NOT
+HLS, raw-pipe support, all-GPU qualification or a live/WAN claim. Source audio
+codec/bitrate requests remain unavailable on ordinary stock Push. Blank/Source
+channels preserve the stock stereo -ac2 default; omitting it caused a physically
+reproduced AAC PCE5.1 decoder initialization failure, corrected in this provider.
+
+The HTTP token is not placed in the Core format/argv; only the random public
+profile handle is. Requests/status contain no source path or arbitrary command.
+STOP/disconnect removes just the owned public profile/authorization; normal
+stock media teardown remains authoritative. Startup retires only exactly named
+abandoned profiles. Ambiguous process-generation checks refuse control. Native
+stop removes only exactly known owned generation files after exit; foreign
+contents and symlinks remain untouched. TRANSPORT-003 now qualifies six affected
+Non-Pro/stock232 rows and measured same-generation output changes. See compact
+results for build/row provenance and limits; qualification is not inferred from
+compilation or acceptance of an HTTP command.
+
 Development24; stock Linux232 qualification only where explicitly recorded.
 This is the existing FFmpeg Plugin/MIM owner, not a new Web/Android service.
 Neither client requires the other client, Client Extension or MCP for normal
@@ -12,7 +142,7 @@ at least5s reserve, at least75% of the observed high-water mark and no more than
 1500ms cumulative loss across that window. Normal segment refill oscillation
 must not reset it on every adjacent sample. Responsive HLS is intentionally
 paced about6s ahead; requiring8s would make recovery impossible. Preserve the
-existing cooldown, min/max, producer-health and two-handoff limit. No client
+existing cooldown, min/max, producer-health and separate two-attempt manual-test limit. No client
 buffer/startup-burst increase or measured-bandwidth input is required for that
 recovery controller. Optional forward-reserve negotiation below is independent.
 
@@ -72,7 +202,7 @@ retried inside their original deadline. Exact commit retries are idempotent.
 | `sessionQualityRevision=1` | Legacy `/v1/direct/quality` remains reduction-only; do not silently give old callers a presentation-ACK obligation. |
 | `qualityStartRevision=1` | Ordinary start accepts session-local `videoKbps=250..50000`; omitted keeps6000. This is an immutable source ceiling, never a shared INI edit. |
 | `qualityHandoffRevision=1` | `quality/prepare` reserves one candidate; playlist/API readiness does not retire the original. |
-| `qualityRecoveryRevision=1` | Explicit `recovery=true` permits at most25% increase, never above the initial ceiling. Same60s cooldown/two-attempt total budget in either direction. |
+| `qualityRecoveryRevision=1` | Explicit `recovery=true` permits at most25% increase, never above the initial ceiling. Same60s cooldown and two consecutive unconfirmed attempts in either direction. Only an exact presented commit resets attempts; cooldown survives success/seek. |
 | `qualitySeekRevision=1` | `quality/seek` atomically resolves exact old/candidate lineage for a superseding seek; a client must not guess the winning token or replay a seek. |
 | `sourceProbeCacheRevision=1` | Server-side completed-source duration reuse only. No extra client request, client-supplied duration or cache lifetime assumption. |
 
@@ -175,7 +305,20 @@ these receipts claims all-device, all-disc, audible sync or physical WAN parity.
 Owning task ledgers/results remain authoritative; this is not publication.
 # Optional in-place bitrate control (development)
 
-FFmpeg Plugin 0.1.30 / MIM 0.4.16 initially qualify Linux H.264 QSV only.
+FFmpeg Plugin 0.1.30 / MIM 0.4.16 initially qualified Linux H.264 QSV only.
+MIM0.4.26 additionally negotiates Windows H.264 NVENC using
+`runtimeBitrateWindowsRevision=1` and, for continuous Push,
+`pushWindowsRevision=1`. Windows QSV is not qualified. Windows producer
+selection also requires its kernel-owned `alive` marker; leftover generation
+metadata after abrupt termination is not a live producer. Installed Windows
+acceptance is tracked by FFMPEG-WIN-002/WEB-160/TRANSPORT-036, not Linux results.
+MIM0.4.25 and the paired development plugin additionally negotiate Linux
+H.264 NVENC with `runtimeBitrateNvencRevision=1`. Old wrappers/providers do
+not acquire NVIDIA support merely by reporting the original protocol version.
+RTX2060 qualification belongs to MIM-NVENC-002/FFMPEG-NVENC-002; it is not
+HEVC/AV1, Windows, live-Push or all-NVIDIA-card certification. Existing engines
+already implement NVENC's native reconfigure API; no engine rebuild, second
+encode, codec/resolution/FPS change or encoder-process replacement is used.
 Both the site's `stdinctrl.runtime_bitrate_control` and the client's session
 opt-in must be enabled. Defaults remain off. Copy, raw pipe input, unsupported
 encoders/platforms and older providers retain ordinary playback and the
@@ -191,7 +334,12 @@ same ID/target is idempotent, conflicting or older IDs are refused. Never log
 bearer tokens or replay a relative encoder mutation after an ambiguous reply.
 
 The shared controller owns the actual Process, not an externally supplied PID.
-It requires a matching QSV reset receipt and subsequent produced video time;
+It requires a matching QSV reset receipt and subsequent produced video time.
+NVENC requires the same owned encoder's context-mutation witness, exact native
+average AND maximum bitrate-change receipts, no reconfigure error and more
+than two seconds of subsequent produced media. A failure/timeout holds further
+changes. These receipts are distinct from independent encoded-packet bitrate
+measurement, which the settings diagnostic and qualification tests perform;
 request acceptance alone is not measured bitrate proof. One producer and fixed
 codec/resolution remain. Minimum command spacing is 15 seconds; recovery steps
 are at most 25% and cannot exceed the initial session ceiling. Buffered segments
@@ -199,16 +347,19 @@ retain their original bitrate. Unconfirmed application holds further adaptation
 without restarting a healthy decoder or blindly switching using stale metadata.
 
 The Web Client reuses this Java protocol for its own Process; Android uses the
-Direct HTTP owner. Their opt-in policy uses actual completed body transfers,
-fast/slow EWMA, sustained reserve pressure, hysteresis and gradual recovery.
-Missing native Safari transfer timing abstains rather than inventing bandwidth;
-explicit HLS/MSE supplies fragment-body measurements where supported.
+Direct HTTP owner or explicitly negotiated stock Push custody. Current
+Fixed (Adjusted) decisions live in one shared MIM buffer-driven controller:
+clients supply minimum/maximum and real buffer/underrun reports. There is no
+measured-bandwidth prerequisite or competing client policy. The earlier
+transfer-EWMA implementation is historical, not the current controller.
+Pressure retention, hysteresis, cooldown and gradual recovery preserve user
+bounds; body-transfer counters remain diagnostics, not invented bandwidth.
 
 Policy reference designs: hls.js's
 [fast/slow EWMA bandwidth estimator](https://github.com/video-dev/hls.js/blob/master/src/utils/ewma-bandwidth-estimator.ts)
 and [ABR controller](https://github.com/video-dev/hls.js/blob/master/src/controller/abr-controller.ts),
 plus Media3's [buffer/hysteresis-aware adaptive selection](https://github.com/androidx/media/blob/release/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/trackselection/AdaptiveTrackSelection.java).
-Vibe implements its own equivalent Web/Android decision policy; it changes one
+Vibe's shared MIM policy serves Web/Android consumers; it changes one
 encoder's bitrate, not a multi-rendition track-selection ladder.
 
 Plugin settings / STVI Hardware Test offer **BITRATE TEST**. It runs a bounded
