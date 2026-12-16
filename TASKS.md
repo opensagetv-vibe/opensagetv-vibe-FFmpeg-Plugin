@@ -56,6 +56,35 @@ the explicitly requested MIM-WIN-001 qualification recorded below.
 
 ## Active tasks
 
+- [ ] **FFMPEG-COMPAT-001 - Select an actually compatible NVENC engine by
+  capability, not GPU model or a blanket FFmpeg build pin.** On the local
+  RTX A2000 Laptop/driver 596.59, the packaged engine requests NVENC API 13.1
+  while the driver exposes 13.0; a direct 320x180 encode fails before output.
+  An isolated same-source FFmpeg 9.0.1 build against official 13.0.19.1
+  headers passes a direct 60-frame NVENC encode and MIM's finite MPEG-2
+  decode/filter/encode/caption pipeline with a test-only engine-path INI.
+  Preserve the packaged special-feature build and stock SageTV FFmpeg. The
+  private 0.1.43.20261215.1 runtime was installed through the stock plugin
+  manager in the isolated local Docker lab; 20/20 protected stock files and
+  the exact installed engine hash passed. The installed plugin's launcher and
+  MIM hardware test select NVENC, and Chromium Web 3.4.2 played the 1080i
+  MPEG-2/AC3 fixture using CUDA decode, CUDA deinterlace/scale and NVENC
+  H.264 encode after a required browser autoplay gesture. The installed engine
+  repeated the same-process external packet-rate pass. Stock MCP's
+  installed-plugin synthetic bitrate test also passed: measured
+  6010/1998/2501 kb/s for requested 6000/2000/2500, unchanged process and
+  clean decode. Physical Non-Pro and
+  Windows Playwright WebKit HLS playback remain unqualified; the former cannot
+  reach this PC through the expired narrow LAN exception, and the latter has
+  no supported HLS player in this test runtime. The isolated patched-engine same-process
+  4000→2000→4000 kb/s probe passed external video-packet rates
+  4009→1985→3999 kb/s, unchanged PID/start ticks, monotonic PTS and clean
+  decode. Generalized package selection, Android continuity and physical
+  WebKit/iPhone continuity remain open; do not advertise this lab build as a
+  public all-client release.
+  Do not infer plugin acceptance
+  from the diagnostic GPU checker or advertise an untested fallback.
+
 FFMPEG-WIN-002 is scoped complete in its ledger/results. Do not replay its
 completed Windows/Non-Pro/browser rows for unrelated future work.
 
@@ -165,6 +194,40 @@ No active MIM-DIRECT-005 commissioning work remains. Release packaging and
 publication remain separately gated by WORKFLOW.md.
 
 ## Checklist change ledger
+
+- [x] **FFMPEG-INTEL185-FULLGPU-001 — scoped installed follow-up PASS
+  2026-12-15.** Generic Mesa D3D12 label, unchanged compatibility INI key,
+  private manager `.21` loads MIM0.4.43 in stock Docker `.185`; installed
+  UHD770 and isolated ArcA750 full-GPU EOF checks pass. Protected stock20/20;
+  temporary catalog retired. Parent STOCK-020 rate/newer-driver work stays
+  open. See stock owner full-gpu-workaround/RESULT.md.
+
+- [x] **FFMPEG-INTEL185-EOF-001 — completed-file workaround scoped PASS
+  2026-12-15.** Default `stdinctrl.intel185_completed_eof_loop=true` with
+  explicit false opt-out; only confirmed completed Direct HLS on exact Intel
+  WSL driver advertises/requests the private MIM profile. The installed
+  Non-Pro gate passes hardware A/V, original-video CC, seek and EOF. Private
+  SageTV-managed FFmpeg.20/MIM0.4.42 loaded; stock20 unchanged. Parent
+  STOCK-020 runtime-rate/Mesa cause stays open. See stock owner
+  `output/results/STOCK-020/eof-loop-plugin/RESULT.md`.
+
+- [x] **FFMPEG-INTEL185-PROFILES-001** — configuration scope complete2026-12-14.
+  Parent STOCK-020 remains failed/open. Two opt-ins default false; optional
+  read-only owned-stream decode preference supports Web's client-side fix.
+  Full affected provider tests and normal-manager private0.1.42.20261214.3
+  installation/readback/restoration pass. Existing INI/unknown values preserved.
+  Actual VAAPI startup asserted; no hardware/rate qualification or publication.
+  Evidence: stock owner output/results/STOCK-020/handoff-20261214/RESULT.md.
+
+- [x] **HLS-CONTINUITY-001 — completed2026-12-12 to isolated185 scope.**
+  Explicit per-segment transport discontinuity fixes strict HLS/concatenated
+  output3/3 without changing independent segment decode, cadence or subtitles.
+  Full local suite, normal-manager private42.20261212.4 install/load, actual
+  installed producer output, Non-Pro/Chromium/WebKit A/V/seek/caption/EOF pass.
+  Container20/native37 stock files and216 Non-Pro preferences preserved;
+  final activity0/0/0. Separate Intel submission failure remains unresolved.
+  No Core/Pro175/232/publication change. Compact record:
+  `workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/HLS-CONTINUITY-001/RESULT.md`.
 
 - [x] **FFMPEG-WIN-004 — RTX2060 Windows172 affected runtime integration.**
   Parent MIM-WIN-004: normal-manager current MIM40/optional Web dependencies,

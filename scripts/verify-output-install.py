@@ -8,7 +8,7 @@ if not web.is_dir():web=root.parent/'web-client-plugin'
 spec=importlib.util.spec_from_file_location('commission',web/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 if cfg['address']!='192.168.10.232':raise SystemExit('Exact stock232 required')
-local=(root/'dist/dev/SageTVFFmpegPlugin.jar').read_bytes()
+local=(root/'../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar').read_bytes()
 with C.ssh(cfg) as ssh:
     name=shlex.quote(cfg['unraid_container_name'])
     inspect=json.loads(C.remote(ssh,'docker inspect '+name))[0]

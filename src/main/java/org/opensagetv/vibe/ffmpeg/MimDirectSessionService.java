@@ -210,6 +210,14 @@ final class MimDirectSessionService implements Closeable {
             return RuntimeBitrateControl.platformQualified(paths,caps)&&RuntimeBitrateControl.revision(caps,"runtimeBitrateControlRevision");}
         catch(Exception unavailable){return false;}
     }
+    private boolean completedEofLoopAvailable(){
+        try {
+            if (!Boolean.parseBoolean(IniDocument.load(paths.ini).get(
+                    "stdinctrl", "intel185_completed_eof_loop", "true"))) return false;
+            Object revision=runtime.capabilities(false).json.get("completedEofLoopRevision");
+            return revision instanceof Number && ((Number)revision).doubleValue()==1.0d;
+        } catch(Exception unavailable) { return false; }
+    }
     private boolean encoderPolicyAvailable(){
         Object revision=runtime.capabilities(false).json.get("encoderPolicyRevision");
         return revision instanceof Number&&((Number)revision).doubleValue()==1;
@@ -310,7 +318,9 @@ final class MimDirectSessionService implements Closeable {
         // then publishes frame zero while reporting the requested offset.
         // Only independently proven FALSE may correct a true hint. Unknown
         // and real recordings keep the established growing-file behavior.
-        final Boolean recordingState = active || startMs > 0L || responsive ? authorizer.isRecording(source) : null;
+        final boolean eofLoopAvailable="transcode".equals(selected)&&!continuous&&completedEofLoopAvailable();
+        final Boolean recordingState = active || startMs > 0L || responsive || eofLoopAvailable
+                ? authorizer.isRecording(source) : null;
         final boolean effectiveActive = responsive && Boolean.TRUE.equals(recordingState)
                 || active && !Boolean.FALSE.equals(recordingState);
 
@@ -354,6 +364,10 @@ final class MimDirectSessionService implements Closeable {
                 session.adaptive=startupPolicy;
                 session.adaptiveStartup=startupPolicy!=null;
                 session.runtimeRateRequested=runtimeRate&&"transcode".equals(selected)&&runtimeRateAvailable();
+                // MIM independently checks the exact Mesa driver and final encoder.
+                // The client may opt out; only SageTV's explicit FALSE is a
+                // completed source. Unknown and growing files never loop.
+                session.completedEofLoop=eofLoopAvailable&&Boolean.FALSE.equals(recordingState)&&!effectiveActive;
                 session.durationProbeCache=resolvedStart.probeCache;
                 sessions.put(token, session);
                 if (pending != null) pending.replacement = session;
@@ -975,6 +989,7 @@ final class MimDirectSessionService implements Closeable {
         volatile String lastQualityCandidateToken="";
         volatile long qualityChangedAtMs;
         volatile boolean runtimeRateRequested;
+        volatile boolean completedEofLoop;
         volatile RuntimeBitrateControl runtimeRate;
         volatile BufferAdaptiveController adaptive;
         final HlsProductionWitness.Timeline adaptivePublished=new HlsProductionWitness.Timeline();
@@ -1093,6 +1108,7 @@ final class MimDirectSessionService implements Closeable {
                     Collections.addAll(command,"-readrate_initial_burst",Integer.toString(startupBurstSeconds));
             }
             if(runtimeRateRequested)command.add("-sagetvruntimebitrate");
+            if(completedEofLoop && !useActiveFile)command.add("-sagetvcompletedloop");
             if(runtimeRateRequested||continuous)Collections.addAll(command,"-progress",directory.resolve("rate-progress.log").toString(),"-nostats");
             // MIM's active-file contract enables bounded probing, growing-file
             // following, and the safer live decode policy. Without it, a
@@ -1139,7 +1155,13 @@ final class MimDirectSessionService implements Closeable {
                 Collections.addAll(command,"-f","mpegts","-flush_packets","1","pipe:1");return command;
             }
             Collections.addAll(command, "-f", "segment", "-segment_time", responsiveHls ? "1" : "2",
-                    "-segment_format", "mpegts", "-segment_list_type", "m3u8",
+                    "-segment_format", "mpegts",
+                    // Each segment opens a new TS muxer and resets its PID
+                    // continuity counters. Signal that reset in the transport
+                    // instead of publishing apparently corrupt adjacent chunks.
+                    // Keep all broadcast subtitle maps and media clocks intact.
+                    "-segment_format_options", "mpegts_flags=+resend_headers+initial_discontinuity",
+                    "-segment_list_type", "m3u8",
                     "-segment_list_flags", "+live", "-segment_list_size",
                     Integer.toString(PLAYLIST_SEGMENTS * (responsiveHls ? 2 : 1)), "-segment_list",
                     playlist.toString(), "-y",

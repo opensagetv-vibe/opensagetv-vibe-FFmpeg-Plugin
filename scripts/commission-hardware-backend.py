@@ -12,14 +12,14 @@ ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser();parser.add_argument('--run-stock232',action='store_true')
 args=parser.parse_args()
 if not args.run_stock232:raise SystemExit('Explicit --run-stock232 required')
-web=ROOT.parent/'opensagetv-vibe-WebClient-Plugin'
+web=ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin'
 if not web.is_dir():web=ROOT.parent/'web-client-plugin'
 spec=importlib.util.spec_from_file_location('commission',web/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 if cfg['address']!='192.168.10.232' or C.activity(cfg).get('safeToRestart') is not True:raise SystemExit('Independent idle stock232 required')
 origin='http://192.168.10.232:31910';tokens=set();rows=[]
 report={'task':'SETTINGS-005','physicalPlayback':False,'passed':False,'server':'stock232'}
-out=ROOT/'artifacts/active/SETTINGS-005';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/SETTINGS-005');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 def request(path,values=None):
     uri=origin+path+('?' +urlencode(values) if values is not None else '')

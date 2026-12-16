@@ -45,7 +45,7 @@ def main():
                 assert not any(name.strip() in ('ffmpeg','ffmpeg.real','ffmpeg_MIM','SageTVTranscoder') for name in report['processes'])
                 root=Path(__file__).resolve().parents[1]
                 candidates={runtime+'ffmpeg_MIM':Path('/project/output/linux-x64/ffmpeg_MIM'),
-                    '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':root/'dist/dev/SageTVFFmpegPlugin.jar'}
+                    '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar'}
                 actual=c.remote(ssh,'docker exec '+container+' sha256sum '+' '.join(map(shlex.quote,candidates)))
                 report['installedBytes']={line.split()[1]:line.split()[0] for line in actual.splitlines()}
                 for path,source in candidates.items():
@@ -92,7 +92,7 @@ def main():
             assert report['unchangedAfter']==report['unchangedBefore']
             root=Path(__file__).resolve().parents[1]
             candidates={runtime+'ffmpeg_MIM':Path('/project/output/linux-x64/ffmpeg_MIM'),
-                        '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':root/'dist/dev/SageTVFFmpegPlugin.jar'}
+                        '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar'}
             actual=c.remote(ssh,'docker exec '+container+' sha256sum '+' '.join(map(shlex.quote,candidates)))
             report['installedBytes']={line.split()[1]:line.split()[0] for line in actual.splitlines()}
             for path,source in candidates.items():

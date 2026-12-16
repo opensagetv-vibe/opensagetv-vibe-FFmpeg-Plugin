@@ -106,7 +106,7 @@ final class ContinuousPushService implements Closeable {
         String command="-f mpegts -vcodec mpeg4 -b "+max+" -acodec "+output.audioCodec+" -ab "+output.audioKbps+
             " -ar 48000 -bf 0"+(runtime?" -sagetvruntimebitrate -sagetvencoderpolicy hardware_only -sagetvhardwarebackend "+backend+
             " -sagetvpushowner "+s.owner+" -sagetvpushceiling "+max:"")+
-            (pipelineRevision()==1?" -sagetvwaitcaption":"");
+            (pipelineRevision()==1?" -sagetvwaitcaption -sagetvcompletedloop":"");
         if(startup)command+=" -sagetvpushstartup 1";
         if(s.audio)command+=" -sagetvpushaudioowner "+s.owner;
         if(fastStopAvailable.getAsBoolean())command+=" -sagetvpushfaststop";

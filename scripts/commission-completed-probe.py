@@ -20,7 +20,7 @@ def run():
     parser.add_argument('--run-stock232',action='store_true')
     args=parser.parse_args()
     if not args.run_stock232:raise SystemExit('Explicit --run-stock232 required')
-    spec=importlib.util.spec_from_file_location('commission',ROOT.parent/'opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
+    spec=importlib.util.spec_from_file_location('commission',ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
     C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
     spec=importlib.util.spec_from_file_location('quality_gate',ROOT/'scripts/commission-direct-quality.py')
     Q=importlib.util.module_from_spec(spec);spec.loader.exec_module(Q)
@@ -30,7 +30,7 @@ def run():
     if before.get('safeToRestart') is not True:raise RuntimeError('Independent idle guard refused')
     api='http://192.168.10.232:31910';tokens=[];rows=[]
     report={'task':'REMOTE-002','server':'.232 stock','physicalPlayback':False,'passed':False}
-    out=ROOT/'artifacts/active/REMOTE-002';out.mkdir(parents=True,exist_ok=True)
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/REMOTE-002');out.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
     def request(path,values=None,allowed=(200,)):
         code,body=Q.request(api,path,values)

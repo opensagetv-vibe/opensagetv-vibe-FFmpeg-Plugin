@@ -4,6 +4,12 @@ package org.opensagetv.vibe.ffmpeg;
 public final class HardwareDeviceSelection {
     private HardwareDeviceSelection() { }
     public static int protocolVersion() { return 1; }
+    public static boolean ownedStreamHardwareDecode() {
+        try {
+            return !"false".equalsIgnoreCase(IniDocument.load(RuntimePaths.detect().ini)
+                    .get("hardware","direct_hardware_decode","true"));
+        } catch(Exception unavailable) { return true; }
+    }
     public static String linuxRenderDevice() {
         try {
             String value=IniDocument.load(RuntimePaths.detect().ini).get("hardware","linux_render_device","/dev/dri/renderD128");

@@ -6,14 +6,14 @@ install. The saved job receipt must be inspected/resumed after a timeout.
 import argparse,hashlib,importlib.util,json,re,shlex,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-web=ROOT.parent/'opensagetv-vibe-WebClient-Plugin'
+web=ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin'
 if not web.is_dir():web=ROOT.parent/'web-client-plugin'
 s=importlib.util.spec_from_file_location('commission',web/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C)
 p=argparse.ArgumentParser();p.add_argument('action',choices=('install','verify'))
 p.add_argument('--expected-version',required=True);a=p.parse_args()
 if not re.fullmatch(r'0\.1\.36\.\d{8}\.\d{6}',a.expected_version):p.error('Exact inspected development version required')
-cfg=C.configuration();out=ROOT/'artifacts/active/ADAPT-006';out.mkdir(parents=True,exist_ok=True)
+cfg=C.configuration();out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/ADAPT-006');out.mkdir(parents=True,exist_ok=True)
 receipt=out/('deployment-'+a.expected_version+'.json')
 r=json.loads(receipt.read_text()) if receipt.exists() else {'version':a.expected_version,'loaded':False}
 def core(action,**kw):return C.request(cfg,'/v1/control',dict(action=action,**kw),mcp=True)
@@ -48,7 +48,7 @@ try:
  else:
   r['after']=snapshot();r['installed']=core('plugin.inspect',plugin_id='sagetvffmpegpluginlinux')
   if r['installed'].get('installedVersion')!=a.expected_version:raise RuntimeError('Installed version differs')
-  expected=hashlib.sha256((ROOT/'dist/dev/SageTVFFmpegPlugin.jar').read_bytes()).hexdigest()
+  expected=hashlib.sha256((ROOT/'../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar').read_bytes()).hexdigest()
   if r['after']['jarSha256']!=expected or r['after']['nativeAndIni']!=r['before']['nativeAndIni']:raise RuntimeError('Installed Java/native/INI mismatch')
   r['afterActivity']=C.activity(cfg);r['loaded']=True
 finally:

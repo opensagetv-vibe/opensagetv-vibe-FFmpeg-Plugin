@@ -11,7 +11,7 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 p=argparse.ArgumentParser();p.add_argument('--ready-file',type=Path,required=True);p.add_argument('--output-dir',type=Path,required=True);a=p.parse_args()
 android=root.parent/'opensagetv-vibe-android-client'
 if not android.is_dir():android=root.parent/'android-client'
-allowed=(android/'artifacts/active/SETTINGS-003').resolve()
+allowed=((android.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/SETTINGS-003')).resolve()
 assert a.ready_file.resolve().is_relative_to(allowed) and a.output_dir.resolve()==allowed
 deadline=time.monotonic()+180
 while not a.ready_file.exists():

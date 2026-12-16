@@ -23,11 +23,11 @@ def run():
     parser.add_argument('--expiry',action='store_true',help='Real120s preview-only lease expiry; no encode while waiting')
     args=parser.parse_args()
     if not args.run_stock232:raise SystemExit('Explicit --run-stock232 required')
-    spec=importlib.util.spec_from_file_location('commission',ROOT.parent/'opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
+    spec=importlib.util.spec_from_file_location('commission',ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
     C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
     if cfg['address']!='192.168.10.232' or C.activity(cfg).get('safeToRestart') is not True:
         raise RuntimeError('Exact stock232 independent idle scope required')
-    out=ROOT/'artifacts/active/REMOTE-003';out.mkdir(parents=True,exist_ok=True)
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/REMOTE-003');out.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());tokens=[];rows=[]
     report={'task':'REMOTE-003','server':'.232 stock','passed':False,'physicalClient':False,'newPlaybackStreams':0}
     def request(path,values=None,expected=(200,),image=False,method=None):

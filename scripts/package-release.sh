@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$ROOT/workspace.py" >/dev/null
 
 set -a
 # shellcheck disable=SC1091
@@ -12,8 +13,8 @@ export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1789862400}"
 "$ROOT/scripts/build-windows-launcher.sh"
 
 MIM_ROOT="${MIM_REPO_ROOT:-$ROOT/../opensagetv-vibe-ffmpeg-mim}"
-LINUX_RUNTIME="${MIM_LINUX_RUNTIME:-$MIM_ROOT/output/plugin/OpenSageTVVibeMIMRuntimeLinux-$MIM_VERSION.zip}"
-WINDOWS_RUNTIME="${MIM_WINDOWS_RUNTIME:-$MIM_ROOT/output/plugin/OpenSageTVVibeMIMRuntimeWindowsx64-$MIM_VERSION.zip}"
+LINUX_RUNTIME="${MIM_LINUX_RUNTIME:-$MIM_ROOT/../../workspace/opensagetv-vibe-ffmpeg-mim/output/plugin/OpenSageTVVibeMIMRuntimeLinux-$MIM_VERSION.zip}"
+WINDOWS_RUNTIME="${MIM_WINDOWS_RUNTIME:-$MIM_ROOT/../../workspace/opensagetv-vibe-ffmpeg-mim/output/plugin/OpenSageTVVibeMIMRuntimeWindowsx64-$MIM_VERSION.zip}"
 
 python3 "$ROOT/scripts/package_release.py" \
   --root "$ROOT" \

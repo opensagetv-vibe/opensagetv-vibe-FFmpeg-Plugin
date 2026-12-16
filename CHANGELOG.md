@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — WSL D3D12 completed-file guard (2026-12-15)
+
+- Rename the plugin UI setting label to a generic Mesa D3D12 completed-file
+  EOF guard while retaining the existing INI key/default/opt-out for upgrades.
+  Private manager `.21` bundles MIM0.4.43; stock `.185` UHD770 Web/Non-Pro
+  full-GPU completed-file gates pass. No public release or other-vendor claim.
+
+## Unreleased — HLS-CONTINUITY-001 (2026-12-12)
+
+- Signal reset continuity counters when each Direct HLS MPEG-TS segment opens.
+  Preserve broadcast subtitle maps, timestamps, cadence and continuous TS.
+  Actual strict playlist/concatenation decoding and affected isolated Intel185
+  Non-Pro/Chromium/WebKit A/V, captions, seeks and EOF pass. Stock Core/FFmpeg,
+  engines and shared INI remain unchanged. No public release or other-host claim.
+
 ## 0.1.42 beta release preparation (2026-12-09)
 
 - Consolidate optional continuous Transcoded Push, source audio controls,

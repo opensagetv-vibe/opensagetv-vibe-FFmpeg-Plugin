@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$ROOT/workspace.py" >/dev/null
 bash "$ROOT/scripts/test-owned-process-api.sh"
-STOCK_STV="${SAGETV_STOCK_STV:-$ROOT/../opensagetv-vibe-core/stvs/SageTV7/SageTV7.xml}"
-if [[ ! -f "$STOCK_STV" && -f /work/sagetv/stvs/SageTV7/SageTV7.xml ]]; then
-  STOCK_STV=/work/sagetv/stvs/SageTV7/SageTV7.xml
+STOCK_STV="${SAGETV_STOCK_STV:-$ROOT/../../workspace/opensagetv-vibe-build-env/tmp/deps/stock-reference/stvs/SageTV7/SageTV7.xml}"
+if [[ ! -f "$STOCK_STV" && -f /workspace/stock-reference/stvs/SageTV7/SageTV7.xml ]]; then
+  STOCK_STV=/workspace/stock-reference/stvs/SageTV7/SageTV7.xml
 fi
 GENERATED_STVI="$(mktemp)"
 python3 "$ROOT/scripts/build_stvi.py" --stock-stv "$STOCK_STV" --output "$GENERATED_STVI"
@@ -13,76 +14,76 @@ rm -f "$GENERATED_STVI"
 python3 "$ROOT/scripts/test_stvi.py" --stvi "$ROOT/stvi/SageTVFFmpegPlugin.stvi" --stock-stv "$STOCK_STV"
 python3 "$ROOT/scripts/test_launcher_fallback.py"
 "$ROOT/scripts/build.sh" >/dev/null
-mkdir -p "$ROOT/build/test-classes"
-CP="$(cat "$ROOT/build/compile-classpath.txt")"
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" \
+mkdir -p "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes"
+CP="$(cat "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/compile-classpath.txt")"
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/PluginSmokeTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/CaptionSideChannelServiceTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimDirectSessionServiceTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimDirectHttpTest.java"
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" \
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/RuntimeBitrateControlTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/RuntimeBitrateSelfTestTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.RuntimeBitrateControlTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/CapabilitySnapshotCacheTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.CapabilitySnapshotCacheTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimRuntimeQueryOutputTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.RuntimeBitrateControlTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/CapabilitySnapshotCacheTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.CapabilitySnapshotCacheTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimRuntimeQueryOutputTest.java"
 (
   QUERY_TEST_DIR="$(mktemp -d /tmp/vibe-query-output.XXXXXX)"
   trap 'case "$QUERY_TEST_DIR" in /tmp/vibe-query-output.*) test ! -L "$QUERY_TEST_DIR" && rm -rf -- "$QUERY_TEST_DIR";; esac' EXIT
-  java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.MimRuntimeQueryOutputTest "$QUERY_TEST_DIR"
+  java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimRuntimeQueryOutputTest "$QUERY_TEST_DIR"
 )
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimRuntimeCapabilityIdentityTest.java"
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimRuntimeCapabilityIdentityTest.java"
 (
   CAPABILITY_TEST_DIR="$(mktemp -d /tmp/vibe-capability-identity.XXXXXX)"
   trap 'case "$CAPABILITY_TEST_DIR" in /tmp/vibe-capability-identity.*) test ! -L "$CAPABILITY_TEST_DIR" && rm -rf -- "$CAPABILITY_TEST_DIR";; esac' EXIT
-  java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.MimRuntimeCapabilityIdentityTest "$CAPABILITY_TEST_DIR"
+  java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimRuntimeCapabilityIdentityTest "$CAPABILITY_TEST_DIR"
 )
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.RuntimeBitrateSelfTestTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/BufferAdaptiveControllerTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.BufferAdaptiveControllerTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/BufferAdaptiveRampTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.BufferAdaptiveRampTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/OwnedTsBufferTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.OwnedTsBufferTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/ContinuousPushServiceTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.RuntimeBitrateSelfTestTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/BufferAdaptiveControllerTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.BufferAdaptiveControllerTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/BufferAdaptiveRampTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.BufferAdaptiveRampTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/OwnedTsBufferTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.OwnedTsBufferTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/ContinuousPushServiceTest.java"
 PUSH_TEST_DIR="$(mktemp -d)"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.ContinuousPushServiceTest "$PUSH_TEST_DIR"
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/ContinuousPushWindowsTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.ContinuousPushWindowsTest "$PUSH_TEST_DIR/windows"
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/PushAudioMenuTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.PushAudioMenuTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" \
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.ContinuousPushServiceTest "$PUSH_TEST_DIR"
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/ContinuousPushWindowsTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.ContinuousPushWindowsTest "$PUSH_TEST_DIR/windows"
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/PushAudioMenuTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.PushAudioMenuTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/CompletedSourceProbeCacheTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimThumbnailJobTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/ScrubPreviewCacheTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/ScrubPreviewHttpTest.java"
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" \
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/StockDvdStreamServiceTest.java"
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" \
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectWatchSnapshotTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectWatchRecoveryTicketsTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectWatchRestoreCoordinatorTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectWatchRecoveryHttpTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchSnapshotTest
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRecoveryTicketsTest
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRestoreCoordinatorTest
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchSnapshotTest
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRecoveryTicketsTest
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRestoreCoordinatorTest
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectOutputOptionsTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectOutputOptionsTest
-javac --release 8 -cp "$ROOT/build/classes:$CP" -d "$ROOT/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectAudioSelectionTest.java"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectAudioSelectionTest
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.CompletedSourceProbeCacheTest "$TMP/probe-cache"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.MimThumbnailJobTest "$TMP/thumbnail-job"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.ScrubPreviewCacheTest "$TMP/scrub-preview"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.ScrubPreviewHttpTest "$TMP/scrub-preview-http"
-java -cp "$ROOT/build/classes:${CP%%:*}:$ROOT/build/test-classes" \
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectOutputOptionsTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectOutputOptionsTest
+javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" "$ROOT/tests/org/opensagetv/vibe/ffmpeg/DirectAudioSelectionTest.java"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectAudioSelectionTest
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.CompletedSourceProbeCacheTest "$TMP/probe-cache"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimThumbnailJobTest "$TMP/thumbnail-job"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.ScrubPreviewCacheTest "$TMP/scrub-preview"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.ScrubPreviewHttpTest "$TMP/scrub-preview-http"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:${CP%%:*}:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   org.opensagetv.vibe.ffmpeg.StockDvdStreamServiceTest "$TMP/stock-dvd-service"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRecoveryHttpTest "$TMP/watch-recovery-http"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.PluginSmokeTest "$TMP"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.CaptionSideChannelServiceTest "$TMP/caption-service"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.MimDirectSessionServiceTest "$TMP/direct-service"
-java -cp "$ROOT/build/classes:$CP:$ROOT/build/test-classes" org.opensagetv.vibe.ffmpeg.MimDirectHttpTest "$TMP/direct-http"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRecoveryHttpTest "$TMP/watch-recovery-http"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.PluginSmokeTest "$TMP"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.CaptionSideChannelServiceTest "$TMP/caption-service"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimDirectSessionServiceTest "$TMP/direct-service"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimDirectHttpTest "$TMP/direct-http"
 
 # Native bridge argument/exit-code passthrough.
 mkdir -p "$TMP/plugins/SageTVFFmpegPlugin/runtime"
@@ -93,7 +94,7 @@ exit 23
 SH
 chmod +x "$TMP/plugins/SageTVFFmpegPlugin/runtime/ffmpeg_MIM"
 printf '[general]\nenabled=true\n' > "$TMP/plugins/SageTVFFmpegPlugin/runtime/ffmpeg.real.ini"
-cp "$ROOT/dist/dev/SageTVTranscoder" "$TMP/SageTVTranscoder"
+cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVTranscoder" "$TMP/SageTVTranscoder"
 cat > "$TMP/ffmpeg" <<'SH'
 #!/bin/sh
 exit 0

@@ -23,14 +23,14 @@ jobs:
       - name: Obtain the pinned stock STV test fixture
         run: |
           set -euo pipefail
-          mkdir -p .deps/upstream
+          mkdir -p ../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/upstream
           curl --fail --location --retry 3 \
-            --output .deps/upstream/SageTV7.xml \
+            --output ../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/upstream/SageTV7.xml \
             https://raw.githubusercontent.com/google/sagetv/2e5a892703eaf1f56b1efb7f509021377e65ab69/stvs/SageTV7/SageTV7.xml
       - name: Test and validate stock-server contracts
         env:
           ALLOW_SAGETV_STUBS: 'true'
-          SAGETV_STOCK_STV: ${{ github.workspace }}/.deps/upstream/SageTV7.xml
+          SAGETV_STOCK_STV: ${{ github.workspace }}/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/upstream/SageTV7.xml
         run: |
           set -euo pipefail
           ./scripts/test.sh
@@ -41,26 +41,26 @@ jobs:
           ALLOW_SAGETV_STUBS: 'true'
         run: |
           set -euo pipefail
-          mkdir -p .deps/runtime
+          mkdir -p ../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime
           python3 - <<'PY'
           import zipfile
           from pathlib import Path
           for platform in ('Linux', 'Windowsx64'):
-              target = Path('.deps/runtime') / f'OpenSageTVVibeMIMRuntime{platform}-0.4.10.zip'
+              target = Path('../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime') / f'OpenSageTVVibeMIMRuntime{platform}-0.4.10.zip'
               with zipfile.ZipFile(target, 'w') as archive:
                   archive.writestr('plugins/SageTVFFmpegPlugin/runtime/CI-FIXTURE.txt', platform)
           PY
-          MIM_LINUX_RUNTIME="$PWD/.deps/runtime/OpenSageTVVibeMIMRuntimeLinux-0.4.10.zip" \
-          MIM_WINDOWS_RUNTIME="$PWD/.deps/runtime/OpenSageTVVibeMIMRuntimeWindowsx64-0.4.10.zip" \
+          MIM_LINUX_RUNTIME="$PWD/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime/OpenSageTVVibeMIMRuntimeLinux-0.4.10.zip" \
+          MIM_WINDOWS_RUNTIME="$PWD/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime/OpenSageTVVibeMIMRuntimeWindowsx64-0.4.10.zip" \
             ./scripts/package-release.sh
-          cp output/packages/SHA256SUMS /tmp/first-SHA256SUMS
-          MIM_LINUX_RUNTIME="$PWD/.deps/runtime/OpenSageTVVibeMIMRuntimeLinux-0.4.10.zip" \
-          MIM_WINDOWS_RUNTIME="$PWD/.deps/runtime/OpenSageTVVibeMIMRuntimeWindowsx64-0.4.10.zip" \
+          cp ../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages/SHA256SUMS ../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/first-SHA256SUMS
+          MIM_LINUX_RUNTIME="$PWD/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime/OpenSageTVVibeMIMRuntimeLinux-0.4.10.zip" \
+          MIM_WINDOWS_RUNTIME="$PWD/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime/OpenSageTVVibeMIMRuntimeWindowsx64-0.4.10.zip" \
             ./scripts/package-release.sh
-          cmp /tmp/first-SHA256SUMS output/packages/SHA256SUMS
+          cmp ../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/first-SHA256SUMS ../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages/SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
           name: opensagetv-vibe-FFmpeg-Plugin-${{ github.sha }}
-          path: output/packages/
+          path: ../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages/
           if-no-files-found: error
           retention-days: 14

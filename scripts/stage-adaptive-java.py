@@ -10,12 +10,12 @@ ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--with-output-runtime',action='store_true',help='Explicit SETTINGS-003/MIM-OUTPUT-001 wrapper update; engines/default/live INI must remain identical')
 args=parser.parse_args()
-web=ROOT.parent/'opensagetv-vibe-WebClient-Plugin'
+web=ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin'
 if not web.is_dir():web=ROOT.parent/'web-client-plugin'
 spec=importlib.util.spec_from_file_location('commission',web/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 if not C.activity(cfg).get('safeToRestart'):raise SystemExit('Stage requires independently idle stock232')
-jar=ROOT/'dist/dev/SageTVFFmpegPlugin.jar';data=jar.read_bytes()
+jar=ROOT/'../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar';data=jar.read_bytes()
 with zipfile.ZipFile(io.BytesIO(data)) as z:
  assert 'org/opensagetv/vibe/ffmpeg/BufferAdaptiveController.class' in z.namelist()
  assert not any(p.startswith('sage/') for p in z.namelist())

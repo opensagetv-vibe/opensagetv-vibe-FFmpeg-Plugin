@@ -88,17 +88,15 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    output = root / "output" / "packages"
+    output = root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages'
     output.mkdir(parents=True, exist_ok=True)
-    for old in output.iterdir():
-        if old.is_file():
-            old.unlink()
+    # Preserve versioned packages/reports; reviewed retirement owns cleanup.
 
     when = zip_time(args.source_date_epoch)
     date = dt.datetime.fromtimestamp(args.source_date_epoch, tz=dt.timezone.utc).strftime("%Y.%m.%d")
     jar = output / "SageTVFFmpegPlugin.jar"
     deterministic_jar(
-        root / "build" / "classes",
+        root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes',
         root / "src" / "main" / "resources",
         jar,
         when,
@@ -110,8 +108,8 @@ def main() -> int:
     windows_zip = output / f"SageTVFFmpegPlugin-system-windows-x64-{version}.zip"
     stvi_zip = output / f"SageTVFFmpegPlugin-STVI-{version}.zip"
 
-    linux_launcher = require(root / "dist" / "dev" / "SageTVTranscoder").read_bytes()
-    windows_launcher = require(root / "dist" / "dev" / "SageTVTranscoder.exe").read_bytes()
+    linux_launcher = require(root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVTranscoder').read_bytes()
+    windows_launcher = require(root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVTranscoder.exe').read_bytes()
     stvi = require(root / "stvi" / "SageTVFFmpegPlugin.stvi").read_bytes()
     write_zip(jar_zip, [("SageTVFFmpegPlugin.jar", jar.read_bytes(), 0o644)], when)
     write_zip(linux_zip, [
@@ -167,7 +165,7 @@ def main() -> int:
     report_lines.extend(
         f"- `{path.name}`: `{digest(path, 'sha256')}`" for path in checksummed
     )
-    (root / "output" / "BUILD_REPORT.md").write_text(
+    (root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/BUILD_REPORT.md').write_text(
         "\n".join(report_lines) + "\n", encoding="utf-8", newline="\n"
     )
     for path in checksummed:

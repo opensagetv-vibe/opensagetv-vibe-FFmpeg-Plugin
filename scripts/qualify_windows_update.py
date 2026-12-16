@@ -16,7 +16,7 @@ def target_configuration():
  cfg=enrolled_configuration()
  if args.run_windows172:
   cfg['host']='192.168.10.172'
-  current=tomllib.loads((rootPath/'projects/opensagetv-vibe-android-client/config/firetv.toml').read_text(encoding='utf-8'))['servers']['windows_amd']
+  current=tomllib.loads((rootPath/'workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml').read_text(encoding='utf-8'))['servers']['windows_amd']
   assert current['address']==cfg['host'] and current.get('stock') is True,'Current native host credential enrollment required'
   cfg['core_mcp_token']=current['core_mcp_token']
  return cfg
@@ -36,7 +36,7 @@ api=SimpleNamespace(call=call,configuration=w.configuration)
 root=c.ROOT;home='C:/Program Files/SageTV/SageTV';stamp=time.strftime('%Y%m%d.%H%M%S',time.gmtime())
 properties=dict(line.split('=',1) for line in (root/'projects/opensagetv-vibe-FFmpeg-Plugin/release.properties').read_text().splitlines() if '=' in line)
 version=properties['PLUGIN_VERSION'].strip()+'.'+stamp
-out=root/'projects/opensagetv-vibe-FFmpeg-Plugin/artifacts/active'/task/('manager-update-'+stamp+'.json');out.parent.mkdir(parents=True,exist_ok=True)
+out=root/'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active'/task/('manager-update-'+stamp+'.json');out.parent.mkdir(parents=True,exist_ok=True)
 r={'task':task,'server':host,'version':version,'passed':False,'packages':[]}
 def save():out.write_text(json.dumps(r,indent=2)+'\n')
 def idle():

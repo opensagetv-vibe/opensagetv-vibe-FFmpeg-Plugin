@@ -135,6 +135,43 @@ public final class MimDirectSessionServiceTest {
         }
         Files.write(paths.mimExecutable,script.getBytes("UTF-8"));
 
+        // The new private flag is default-on only with a qualified wrapper
+        // and an explicit SageTV completed-file answer. Unknown/growing
+        // sources and an administrator opt-out must never receive it.
+        String eofScript=script.replace("{\"ownedDirectStreams\":true}",
+                "{\"ownedDirectStreams\":true,\"completedEofLoopRevision\":1}");
+        Files.write(paths.mimExecutable,eofScript.getBytes("UTF-8"));
+        Files.write(paths.ini,"[stdinctrl]\n".getBytes("UTF-8"));
+        for(final Boolean recording:new Boolean[]{Boolean.FALSE,Boolean.TRUE,null}) {
+            MimDirectSessionService eof=new MimDirectSessionService(paths,
+                    new MimDirectSessionService.SourceAuthorizer(){
+                        public boolean isAllowed(Path candidate){return candidate.equals(source);}
+                        public Boolean isRecording(Path candidate){return recording;}
+                    });
+            try {
+                eof.start(true);
+                MimDirectSessionService.Session started=eof.create(source.toString(),"transcode",0,"off",false,4000,"legacy");
+                String argsText=new String(Files.readAllBytes(paths.runtimeDir.resolve("last-direct-args.txt")),"UTF-8");
+                check(argsText.contains("-sagetvcompletedloop\n")==Boolean.FALSE.equals(recording),
+                        "EOF loop must require confirmed completion: "+recording);
+                eof.release(started.token);
+            } finally { eof.close(); }
+        }
+        Files.write(paths.ini,"[stdinctrl]\nintel185_completed_eof_loop=false\n".getBytes("UTF-8"));
+        MimDirectSessionService optedOut=new MimDirectSessionService(paths,
+                new MimDirectSessionService.SourceAuthorizer(){
+                    public boolean isAllowed(Path candidate){return candidate.equals(source);}
+                    public Boolean isRecording(Path candidate){return Boolean.FALSE;}
+                });
+        try {
+            optedOut.start(true);
+            MimDirectSessionService.Session started=optedOut.create(source.toString(),"transcode",0,"off",false,4000,"legacy");
+            String argsText=new String(Files.readAllBytes(paths.runtimeDir.resolve("last-direct-args.txt")),"UTF-8");
+            check(!argsText.contains("-sagetvcompletedloop\n"),"Administrator EOF-loop opt-out ignored");
+            optedOut.release(started.token);
+        } finally { optedOut.close(); }
+        Files.write(paths.mimExecutable,script.getBytes("UTF-8"));
+
         for (final Boolean recording : new Boolean[]{Boolean.FALSE,Boolean.TRUE,null}) {
             MimDirectSessionService truth = new MimDirectSessionService(paths,
                 new MimDirectSessionService.SourceAuthorizer(){
@@ -200,6 +237,8 @@ public final class MimDirectSessionServiceTest {
                 "Direct output is not segment M3U8: " + command);
         check(command.contains("-segment_format\nmpegts\n"),
                 "Direct output is not MPEG-TS segmented: " + command);
+        check(command.contains("-segment_format_options\nmpegts_flags=+resend_headers+initial_discontinuity\n"),
+                "New segment TS counter reset is not explicitly signaled: " + command);
         check(command.contains("-map\n0:s?\n"),
                 "Direct output does not preserve broadcast subtitles: " + command);
         byte[] publishedPlaylist = Files.readAllBytes(session.playlist);

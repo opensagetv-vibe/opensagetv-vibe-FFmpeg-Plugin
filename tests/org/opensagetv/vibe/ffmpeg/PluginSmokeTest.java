@@ -61,6 +61,11 @@ public final class PluginSmokeTest {
     p.setConfigValue("hardware.linux_render_device","/dev/dri/renderD129");
     if(!"/dev/dri/renderD129".equals(p.getConfigValue("hardware.linux_render_device"))) throw new AssertionError("render selection not persisted");
     if(HardwareDeviceSelection.protocolVersion()!=1 || !"/dev/dri/renderD129".equals(HardwareDeviceSelection.linuxRenderDevice())) throw new AssertionError("shared read-only device contract");
+    if(!HardwareDeviceSelection.ownedStreamHardwareDecode())throw new AssertionError("owned decode default changed");
+    p.setConfigValue("hardware.direct_hardware_decode","false");
+    if(HardwareDeviceSelection.ownedStreamHardwareDecode())throw new AssertionError("shared owned decode Off ignored");
+    p.setConfigValue("hardware.direct_hardware_decode","true");
+    if(!HardwareDeviceSelection.ownedStreamHardwareDecode())throw new AssertionError("owned decode restore failed");
     for(String invalid:new String[]{"/dev/sda","/dev/dri/../sda","/dev/dri/renderD127","/dev/dri/renderD256","/dev/dri/renderD129\n","/dev/dri/renderD129;id"}) {
       p.setConfigValue("hardware.linux_render_device",invalid);
       if(!"/dev/dri/renderD129".equals(p.getConfigValue("hardware.linux_render_device"))) throw new AssertionError("invalid render selection wrote INI");

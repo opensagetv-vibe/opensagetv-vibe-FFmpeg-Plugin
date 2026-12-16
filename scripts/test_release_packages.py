@@ -37,7 +37,7 @@ def main() -> int:
     parser.add_argument("--windows-runtime", required=True)
     args = parser.parse_args()
     root = Path(args.root).resolve()
-    out = root / "output" / "packages"
+    out = root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages'
     version = args.plugin_version
     jar_zip = out / f"SageTVFFmpegPlugin-jar-{version}.zip"
     linux_zip = out / f"SageTVFFmpegPlugin-system-linux-{version}.zip"
@@ -109,7 +109,7 @@ def main() -> int:
     for line in sums:
         checksum, name = line.split("  ", 1)
         assert hashlib.sha256((out / name).read_bytes()).hexdigest() == checksum
-    report = (root / "output" / "BUILD_REPORT.md").read_text(encoding="utf-8")
+    report = (root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output' / "BUILD_REPORT.md").read_text(encoding="utf-8")
     assert f"Plugin version: {version}" in report
     assert f"MIM runtime version: {args.mim_version}" in report
     assert "Deterministic package validation: PASS" in report

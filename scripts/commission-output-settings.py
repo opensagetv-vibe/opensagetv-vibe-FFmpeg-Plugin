@@ -19,14 +19,14 @@ def main():
     parser.add_argument('--inspect-source',help='Bounded actual owned-segment codec/profile investigation only')
     args=parser.parse_args()
     if not args.run_stock232:raise SystemExit('Explicit --run-stock232 required')
-    web=ROOT.parent/'opensagetv-vibe-WebClient-Plugin'
+    web=ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin'
     if not web.is_dir():web=ROOT.parent/'web-client-plugin'
     spec=importlib.util.spec_from_file_location('commission',web/'scripts/commission-mobile.py')
     C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
     if cfg['address']!='192.168.10.232' or C.activity(cfg).get('safeToRestart') is not True:raise RuntimeError('Independently idle stock232 required')
     task='MIM-PROBE-001' if args.probe_source or args.inspect_source else 'MIM-OUTPUT-001'
     rows=[];tokens=set();report={'task':task,'server':'stock232','passed':False,'physicalPlayback':False}
-    out=ROOT/'artifacts/active'/task;out.mkdir(parents=True,exist_ok=True)
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active')/task;out.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
     def request(path,values=None,expected=200):
         uri='http://192.168.10.232:31910'+path+('?' + urlencode(values) if values else '')

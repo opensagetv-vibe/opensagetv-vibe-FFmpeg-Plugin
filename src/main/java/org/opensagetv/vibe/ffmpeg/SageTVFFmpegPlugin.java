@@ -62,6 +62,9 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
     static {
         add("general.enabled", "general", "enabled", "true", CONFIG_BOOL, null, "MIM Enabled");
         add("stdinctrl.runtime_bitrate_control", "stdinctrl", "runtime_bitrate_control", "false", CONFIG_BOOL, null, "Allow In-Place Hardware Bitrate Control");
+        add("stdinctrl.intel185_completed_eof_loop", "stdinctrl", "intel185_completed_eof_loop", "true", CONFIG_BOOL, null, "Mesa D3D12 Completed-File EOF Guard (opt out)");
+        add("stdinctrl.intel185_uhd_open_gop_rate", "stdinctrl", "intel185_uhd_open_gop_rate", "false", CONFIG_BOOL, null, "Experimental Intel185 UHD Open-GOP Bitrate Profile");
+        add("stdinctrl.intel185_arc_open_gop_rate", "stdinctrl", "intel185_arc_open_gop_rate", "false", CONFIG_BOOL, null, "Experimental Intel185 Arc Open-GOP Bitrate Profile");
         add("hardware.backend", "hardware", "backend", "auto", CONFIG_CHOICE,
                 new String[]{"auto","vaapi","qsv","nvenc","amf","d3d12va","software"}, "Hardware Backend");
         add("hardware.linux_render_device", "hardware", "linux_render_device", "/dev/dri/renderD128", CONFIG_TEXT, null, "Linux Render Device");

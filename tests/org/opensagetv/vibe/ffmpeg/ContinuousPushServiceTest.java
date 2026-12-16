@@ -106,6 +106,7 @@ public final class ContinuousPushServiceTest {
         String fixed=off.reserve(250,4000,output,false),fixedToken=field(fixed,"token");
         String fixedCommand=props.get("media_server/transcode_quality/"+field(fixed,"fixedFormat"));
         check(fixedCommand.contains("-sagetvwaitcaption"));
+        check(fixedCommand.contains("-sagetvcompletedloop"));
         check(!fixedCommand.contains("sagetvruntimebitrate")&&!fixedCommand.contains("sagetvhardwarebackend"));
         check(field(off.buffer(fixedToken,"",1,10000,false,true),"state").equals("fixed_rate_pipeline"));
         try{off.rate(fixedToken,"",1,2000);throw new AssertionError();}catch(IllegalStateException expected){}

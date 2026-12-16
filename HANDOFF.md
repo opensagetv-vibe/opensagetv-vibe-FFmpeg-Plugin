@@ -1,5 +1,86 @@
 # OpenSageTV Vibe FFmpeg Plugin handoff
 
+## FFMPEG-INTEL185-FULLGPU-001 — scoped installed follow-up 2026-12-15
+
+Private manager `.21` installed MIM0.4.43 and the generic Mesa D3D12 EOF
+guard label on `.185` stock Docker. Pinned patched Mesa26.2.4 inside the image
+passes UHD770 Non-Pro/Chromium/WebKit hardware video/caption/seek/EOF; ArcA750
+passes isolated full-chain EOF. Catalog retired, stock20/20. Client-facing
+in-place bitrate remains disabled pending external packet-rate qualification.
+See stock owner `output/results/STOCK-020/full-gpu-workaround/RESULT.md`.
+
+## FFMPEG-INTEL185-EOF-001 — scoped PASS 2026-12-15
+
+The completed-file Intel185 WSL EOF profile now defaults on, with a SageTV
+plugin configuration opt-out. Direct HLS uses it only after SageTV confirms a
+finished source; the caption tap is required for the exact VAAPI path. Private
+FFmpeg.20/MIM0.4.42 on `.185` passes actual Non-Pro A/V, CC, seek and EOF.
+Web HLS also passes both browser engines. Stock Core/FFmpeg unchanged. Parent
+STOCK-020 in-place bitrate and Mesa cause remain open. Compact evidence:
+stock GPU owner `output/results/STOCK-020/eof-loop-plugin/RESULT.md`.
+
+## FFMPEG-INTEL185-PROFILES-001 — configuration scope complete2026-12-14
+
+Two Intel185 Open-GOP rate opt-ins default false. HardwareDeviceSelection now
+optionally exposes the existing owned-stream decode preference read-only;
+Web honors Off without dropping the hardware encoder. Full provider tests,
+normal-manager private0.1.42.20261214.3 and readback/restoration pass. The
+candidate's ordinary VAAPI startup asserts in Mesa; no rate/hardware pass or
+publication is claimed. Parent STOCK-020 remains failed/open, Non-Pro offline.
+Stock GPU owner output/results/STOCK-020/handoff-20261214/RESULT.md records
+installed artifacts, restored settings and protected native37/container20.
+
+## HLS-CONTINUITY-001 — scoped complete2026-12-12
+
+Found during STOCK-020 Intel185 Docker investigation: the segment muxer opens
+a new MPEG-TS child for each chunk, resetting continuity counters without
+transport discontinuity signaling. Exact production-shape old output fails
+strict HLS/byte-concat decode3/3 while independent segments decode cleanly;
+adding segment_format_options mpegts_flags=+resend_headers+initial_discontinuity
+passes all three decoders3/3. Source/service regression and full scripts/test.sh
+pass against stock Sage.jar. No Core/engine/INI/cadence/subtitle-map change.
+Normal MCP manager jobf4244880b7294fc3bfea7f6c0dd6ede3 installs private metadata
+0.1.42.20261212.4; one independently idle185 lab restart loads JARaed4893e with
+MIMc5fe6030/engine0e7015a6 unchanged and20 protected stock files verified.
+Non-Pro HLS A/V, ordered seek, captions and EOF pass (startup5.887s), as do
+WebKit11.767s and Chromium4.954s with actual ended/caption clearing. Replaying
+the installed producer argv externally passes all three strict decode oracles
+3/3. Final activity0/0/0, native37 stock files and216 preferences preserved.
+No175/232/Pro/publication change. See owning output/results/HLS-CONTINUITY-001.
+Parent Intel UMD/surface-sharing failure is separate and remains unresolved;
+do not call it fixed based on this HLS repair. Evidence: stock owner
+tmp/active/STOCK-020/continuity-*. A package-permission replacement interrupted
+one external GPU experiment; serialize installation and those OS-level jobs.
+
+## Current local storage
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-FFmpeg-Plugin/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
+## Stock-only cleanup and central raw storage (2026-12-09)
+
+Raw captures/logs formerly under this project now resolve through workspace
+`artifacts/results/STOCK-CLEANUP-001/CAPTURE_RELOCATIONS.jsonl` plus `PROJECT_FIRST_RELOCATIONS.jsonl`, or exact
+retirement receipts. Ongoing evidence is under workspace
+`artifacts/opensagetv-vibe-FFmpeg-Plugin/active/`; retired data is in root `deleteme/`.
+Written task/results retain their original build, device, settings and scope;
+relocation does not establish a new PASS. Source/settings/current interfaces
+and canonical fixtures remain. Follow workspace `artifacts/README.md` and use
+`scripts/workspace-artifacts.py`; older project-local capture paths below are
+historical. Mesa/WSL investigations remain paused; no publication in cleanup.
+
+
 ## FFMPEG-WIN-004 — scoped complete2026-12-09
 
 Scoped complete2026-12-09: native Windows172 first, then dedicated NVIDIA

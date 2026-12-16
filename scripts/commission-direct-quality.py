@@ -23,7 +23,7 @@ def overlap_filter_proof(handles):
     """Independent read-only child-command witness, never publish raw argv or
     opaque output paths. Reuse commissioned pinned SSH, not a production Web
     dependency. Only this gate's exact output-directory handles are selected."""
-    module_path=ROOT.parent/'opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py'
+    module_path=ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py'
     spec=importlib.util.spec_from_file_location('stock_commission',module_path)
     commission=importlib.util.module_from_spec(spec);spec.loader.exec_module(commission)
     cfg=commission.configuration()
@@ -180,15 +180,15 @@ def run():
     parser.add_argument('--overlap-only',action='store_true',help='Focused independent hardware decode/filter/encode witness; no commit ACK')
     args=parser.parse_args()
     if not args.run_stock232:raise SystemExit('Explicit --run-stock232 required')
-    cfg=tomllib.loads((ROOT.parent/'opensagetv-vibe-android-client/config/firetv.toml').read_text())['servers']['vibe']
+    cfg=tomllib.loads((ROOT.parent/'../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml').read_text())['servers']['vibe']
     if cfg['address']!='192.168.10.232':raise RuntimeError('This gate is restricted to commissioned232')
     api='http://'+cfg['address']+':31910'
     status,body=request(cfg['core_mcp_base_url'].rstrip('/'),'/v1/control',{'action':'server.activity'},cfg['core_mcp_token'])
     activity=json.loads(body)
     if status!=200 or not activity.get('ok') or activity.get('safeToRestart') is not True:
         raise RuntimeError('Independent recording/client activity is not idle')
-    out=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/REMOTE-001')).resolve()
-    if not out.is_relative_to((ROOT/'artifacts/active').resolve()):raise RuntimeError('Output outside owning active artifacts')
+    out=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/REMOTE-001'))).resolve()
+    if not out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active')).resolve()):raise RuntimeError('Output outside owning active artifacts')
     out.mkdir(parents=True,exist_ok=True)
     rows=[];tokens=[];passed=False
     def json_request(path,values=None,expected=200):
