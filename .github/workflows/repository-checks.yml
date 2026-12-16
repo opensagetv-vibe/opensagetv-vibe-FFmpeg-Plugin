@@ -58,9 +58,12 @@ jobs:
           MIM_WINDOWS_RUNTIME="$PWD/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/runtime/OpenSageTVVibeMIMRuntimeWindowsx64-0.4.10.zip" \
             ./scripts/package-release.sh
           cmp ../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/first-SHA256SUMS ../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages/SHA256SUMS
+          artifact_dir="$(mktemp -d "$RUNNER_TEMP/ffmpeg-plugin.XXXXXX")"
+          cp -a ../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages/. "$artifact_dir/"
+          echo "VIBE_CI_ARTIFACT_DIR=$artifact_dir" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
           name: opensagetv-vibe-FFmpeg-Plugin-${{ github.sha }}
-          path: ../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/packages/
+          path: ${{ env.VIBE_CI_ARTIFACT_DIR }}
           if-no-files-found: error
           retention-days: 14
