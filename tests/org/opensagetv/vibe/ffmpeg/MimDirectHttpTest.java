@@ -103,8 +103,9 @@ public final class MimDirectHttpTest {
                 });
         direct.start(true);
         int apiPort = freePort();
+        int fixedContinuousPort = freePort();
         CaptionSideChannelHttpServer server = new CaptionSideChannelHttpServer(
-                "127.0.0.1", apiPort, captions, direct);
+                "127.0.0.1", apiPort, fixedContinuousPort, captions, direct, null);
         server.start();
         try {
             check(http("GET",apiPort,"/v1/diagnostics/bitrate-test",null).status==200,"Bitrate diagnostic status missing");
@@ -128,6 +129,7 @@ public final class MimDirectHttpTest {
             check(continuous.status==200&&continuous.body.contains("\"streamTransport\":\"continuous-ts\""),continuous.body);
             java.util.Map<String,Object> continuousMeta=MiniJson.object(continuous.body);
             int mediaPort=((Number)continuousMeta.get("continuousTsPort")).intValue();
+            check(mediaPort==fixedContinuousPort,"Advertised continuous port differs from configured fixed port");
             String continuousToken=field(continuous.body,"sessionToken"),continuousPath=field(continuous.body,"mediaUrl");
             HttpURLConnection mediaConnection=(HttpURLConnection)new URL("http://127.0.0.1:"+mediaPort+continuousPath+"?offset=0").openConnection();
             mediaConnection.setReadTimeout(3000);
@@ -243,6 +245,18 @@ public final class MimDirectHttpTest {
             http("POST",apiPort,"/v1/direct/teardown?token="+replacement,null);
         } finally {
             server.stop();
+            try (java.net.ServerSocket occupied = new java.net.ServerSocket(fixedContinuousPort)) {
+                int fallbackApiPort = freePort();
+                CaptionSideChannelHttpServer fallback = new CaptionSideChannelHttpServer(
+                        "127.0.0.1", fallbackApiPort, fixedContinuousPort, captions, direct, null);
+                fallback.start();
+                try {
+                    Response state = http("GET",fallbackApiPort,"/v1/capabilities",null);
+                    check(state.status==200&&state.body.contains("\"continuousTsRevision\":0")&&
+                            state.body.contains("\"continuousTsPort\":0"),
+                            "Occupied fixed listener must disable only continuous TS");
+                } finally { fallback.stop(); }
+            }
             direct.close();
             captions.close();
         }

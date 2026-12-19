@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.43 beta candidate — 2026-12-19
+
+- Package the scoped MIM 0.4.51 Linux/Windows runtime and expose the selected
+  VA-API rate-test result without changing stock SageTV Core or FFmpeg.
+- Reuse confirmed completed-source probe metadata for Direct/HLS seeks and
+  preserve the existing source/encoder/fallback guards.
+- Signal HLS MPEG-TS segment discontinuity and preserve the original-video
+  caption side channel. Installed affected Non-Pro and Chromium/WebKit checks
+  retain their exact host/backend scope; other GPUs and native Safari are not
+  inferred from those tests.
+
+## Unreleased — measured VA-API rate qualification (2026-12-17)
+
+- The optional settings test can explicitly qualify a usable Linux VA-API
+  device with a bounded, packet-measured high/low/recovery run, then perform
+  the normal isolated plugin test. The ordinary playback path never probes
+  for sixty seconds or changes a global encoder setting.
+- Installed private manager `.185`/RX5500 test passes same-process
+  6004/2017/2493 kbps with strict decode. Web Chromium and WebKit clients
+  negotiate in-place HLS adjustment and continue through seek/EOF. This is
+  scoped hardware evidence, not a default-on or all-vendor claim.
+
 ## Unreleased — WSL D3D12 completed-file guard (2026-12-15)
 
 - Rename the plugin UI setting label to a generic Mesa D3D12 completed-file

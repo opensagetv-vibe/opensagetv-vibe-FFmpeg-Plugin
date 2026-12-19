@@ -1,6 +1,17 @@
 package org.opensagetv.vibe.ffmpeg;
+import java.util.*;
 public final class RuntimeBitrateSelfTestTest {
     public static void main(String[] args)throws Exception{
+        RuntimePaths paths=RuntimePaths.detect();
+        Map<String,Object> caps=new HashMap<String,Object>();
+        Map<String,Object> backends=new HashMap<String,Object>();
+        Map<String,Object> vaapi=new HashMap<String,Object>();vaapi.put("usable",Boolean.TRUE);
+        backends.put("vaapi",vaapi);caps.put("backends",backends);caps.put("platform","linux-x64");
+        if(!paths.windows&&!RuntimeBitrateSelfTest.vaapiCandidate(paths,caps))throw new AssertionError("VAAPI candidate not offered");
+        vaapi.put("usable",Boolean.FALSE);
+        if(RuntimeBitrateSelfTest.vaapiCandidate(paths,caps))throw new AssertionError("unusable VAAPI candidate offered");
+        vaapi.put("usable",Boolean.TRUE);caps.put("platform","windows-x64");
+        if(RuntimeBitrateSelfTest.vaapiCandidate(paths,caps))throw new AssertionError("Windows candidate offered");
         StringBuilder csv=new StringBuilder();
         for(int i=0;i<54*60;i++){
             int bytes=i<18*60?12500:i<36*60?4167:5208;

@@ -4,6 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.FileTime;
+import java.util.Collections;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -55,6 +57,36 @@ public final class CompletedSourceProbeCacheTest {
         check(System.nanoTime()-started<TimeUnit.SECONDS.toNanos(1),"Slow source blocked an independent lookup");
         cache.clear();release.countDown();slow.join(3000);check(!slow.isAlive(),"Owned probe thread did not finish");
         check("miss".equals(cache.duration(source,true,probe).disposition),"A pre-clear probe must not revive a retired cache generation");
-        System.out.println("CompletedSourceProbeCacheTest PASS: identity/mutation/writer/unknown/LRU/independent I/O");
+        cache.clear();
+        AtomicInteger outputCalls=new AtomicInteger();
+        CompletedSourceProbeCache.OutputProbe outputProbe=p->{
+            outputCalls.incrementAndGet();
+            return Collections.<String,Object>singletonMap("width",Integer.valueOf(1920));
+        };
+        check("miss".equals(cache.output(source,true,outputProbe).disposition),"Completed output probe must run once");
+        check("hit".equals(cache.output(source,true,outputProbe).disposition)&&outputCalls.get()==1,
+                "Unchanged completed source must reuse output metadata");
+        cache.output(source,false,outputProbe);
+        check(outputCalls.get()==2,"Active or unknown writer must not reuse output metadata");
+        Files.write(source,new byte[]{4,3,2,1,0,6});
+        check("miss".equals(cache.output(source,true,outputProbe).disposition)&&outputCalls.get()==3,
+                "Changed source must re-probe output metadata");
+        Files.write(tool,new byte[]{8,9,10});
+        check("miss".equals(cache.output(source,true,outputProbe).disposition)&&outputCalls.get()==4,
+                "Changed FFprobe executable must invalidate output metadata");
+        cache.clear();
+        check("miss".equals(cache.output(source,true,outputProbe).disposition)&&outputCalls.get()==5,
+                "Lifecycle clear must invalidate output metadata");
+        AtomicInteger emptyCalls=new AtomicInteger();
+        CompletedSourceProbeCache.OutputProbe emptyOutput=p->{emptyCalls.incrementAndGet();return Collections.<String,Object>emptyMap();};
+        cache.clear();cache.output(source,true,emptyOutput);cache.output(source,true,emptyOutput);
+        check(emptyCalls.get()==2,"Unknown output metadata must not be cached");
+        CompletedSourceProbeCache.OutputResult changedOutput=cache.output(source,true,p->{
+            Files.write(p,new byte[]{1,2,3,4,5,6,7});
+            return Collections.<String,Object>singletonMap("width",Integer.valueOf(1920));
+        });
+        check("input_changed".equals(changedOutput.disposition),"Mutating source cannot populate output cache");
+        check("miss".equals(cache.output(source,true,outputProbe).disposition),"Changed output probe was not cached");
+        System.out.println("CompletedSourceProbeCacheTest PASS: duration/output identity/mutation/writer/unknown/LRU/independent I/O");
     }
 }

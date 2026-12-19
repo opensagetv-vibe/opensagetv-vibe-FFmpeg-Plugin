@@ -20,14 +20,17 @@ def main():
     args=parser.parse_args()
     if args.output.exists():raise SystemExit('Unique output receipt required')
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    spec=importlib.util.spec_from_file_location('commission','/workspace/web-client-plugin/scripts/commission-mobile.py')
+    root=Path(__file__).resolve().parents[1]
+    web=root.parent/'opensagetv-vibe-WebClient-Plugin'
+    if not web.is_dir():web=Path('/workspace/web-client-plugin')
+    spec=importlib.util.spec_from_file_location('commission',web/'scripts/commission-mobile.py')
     c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c);cfg=c.configuration()
     assert cfg['address']=='192.168.10.232'
     plugin='SageTVFFmpegPluginLinux';report={'passed':False}
     def request(action,**values):return c.request(cfg,'/v1/control',dict(action=action,**values),mcp=True)
     with c.ssh(cfg) as ssh:
         container=shlex.quote(cfg['unraid_container_name'])
-        protect='docker exec -w /opt/sagetv/server '+container+' sha256sum -c /usr/local/share/sagetv-stock/protected.sha256'
+        protect='docker exec -w /opt/sagetv/server '+container+' sha256sum -c .sagetv-gpu-stock/protected.sha256'
         runtime='/opt/sagetv/server/plugins/SageTVFFmpegPlugin/runtime/'
         unchanged=[runtime+name for name in ('ffmpeg.real','ffprobe','ffmpeg.real.ini','ffmpeg.real.ini.default')]
         hashes='docker exec '+container+' sha256sum '+' '.join(map(shlex.quote,unchanged))
@@ -44,7 +47,7 @@ def main():
                 report['processes']=c.remote(ssh,'docker exec '+container+' ps -eo comm').splitlines()
                 assert not any(name.strip() in ('ffmpeg','ffmpeg.real','ffmpeg_MIM','SageTVTranscoder') for name in report['processes'])
                 root=Path(__file__).resolve().parents[1]
-                candidates={runtime+'ffmpeg_MIM':Path('/project/output/linux-x64/ffmpeg_MIM'),
+                candidates={runtime+'ffmpeg_MIM':root.parent.parent/'workspace/opensagetv-vibe-ffmpeg-mim/output/linux-x64/ffmpeg_MIM',
                     '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar'}
                 actual=c.remote(ssh,'docker exec '+container+' sha256sum '+' '.join(map(shlex.quote,candidates)))
                 report['installedBytes']={line.split()[1]:line.split()[0] for line in actual.splitlines()}
@@ -91,7 +94,7 @@ def main():
             report['unchangedAfter']=c.remote(ssh,hashes)
             assert report['unchangedAfter']==report['unchangedBefore']
             root=Path(__file__).resolve().parents[1]
-            candidates={runtime+'ffmpeg_MIM':Path('/project/output/linux-x64/ffmpeg_MIM'),
+            candidates={runtime+'ffmpeg_MIM':root.parent.parent/'workspace/opensagetv-vibe-ffmpeg-mim/output/linux-x64/ffmpeg_MIM',
                         '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':root / '../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar'}
             actual=c.remote(ssh,'docker exec '+container+' sha256sum '+' '.join(map(shlex.quote,candidates)))
             report['installedBytes']={line.split()[1]:line.split()[0] for line in actual.splitlines()}

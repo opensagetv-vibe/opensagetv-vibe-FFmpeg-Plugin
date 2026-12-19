@@ -106,14 +106,28 @@ public final class MimDirectSessionServiceTest {
                 check(argsText.contains("-readrate_initial_burst\n6\n")==Boolean.FALSE.equals(writer),"Burst must require independent completed truth");
                 check(argsText.contains("-re\n"),"Burst removed steady pacing");
                 check(initial.json().contains("\"hlsProfile\":\"responsive\"")&&initial.startupReadyMs>=0,"Missing accepted policy/timing");
+                check(initial.preflightMs>=0&&initial.launchMs>=0&&initial.captionClaimMs>=0&&initial.totalStartMs>=initial.startupReadyMs,
+                        "Missing bounded startup phase timing");
                 if(Boolean.TRUE.equals(writer)) {
                     MimDirectSessionService.Session limited=responsive.create(source.toString(),"transcode",0,"off",false,4000,"responsive",false,DirectOutputOptions.LEGACY,20000);
                     check(limited.startupBurstSeconds==0,"Live source accepted completed-file reserve");responsive.release(limited.token);
+                    MimDirectSessionService.Session fastLive=responsive.create(source.toString(),"transcode",0,"off",false,4000,"responsive_fast",false,DirectOutputOptions.LEGACY,30000);
+                    check(fastLive.fastHlsSegments&&fastLive.startupBurstSeconds==0&&fastLive.bufferAheadMs==30000,
+                            "Fast live source used a completed-file burst or lost negotiated target");responsive.release(fastLive.token);
                     MimDirectSessionService.Session falseHint=responsive.create(source.toString(),"transcode",0,"off",false,4000,"responsive");
                     check(falseHint.active&&falseHint.activeFileApplied&&falseHint.startupBurstSeconds==0,"Client completed hint overrode known writer");
                     responsive.release(falseHint.token);
                 }
                 if(Boolean.FALSE.equals(writer)) {
+                    MimDirectSessionService.Session fast=responsive.create(source.toString(),"transcode",0,"off",false,4000,"responsive_fast",false,DirectOutputOptions.LEGACY,30000);
+                    String fastArgs=new String(Files.readAllBytes(paths.runtimeDir.resolve("last-direct-args.txt")),"UTF-8");
+                    check(fastArgs.contains("-segment_time\n0.5\n")&&fastArgs.contains("-segment_list_size\n360\n")
+                            &&fastArgs.contains("-force_key_frames\nexpr:gte(t,n_forced*0.5)\n"),"Fast HLS cadence/window not applied");
+                    check(fast.startupBurstSeconds==33&&fast.bufferAheadMs==30000
+                            &&fast.json().contains("\"segmentTargetMs\":500"),"Extended completed reserve or fast target lost");
+                    MimDirectSessionService.Session fastSeek=responsive.restart(fast.token,1000,"off");
+                    check(fastSeek.fastHlsSegments&&fastSeek.bufferAheadMs==30000,"Seek lost fast HLS/reserve");
+                    responsive.release(fastSeek.token);
                     MimDirectSessionService.Session buffered=responsive.create(source.toString(),"transcode",0,"off",false,4000,"responsive",false,DirectOutputOptions.LEGACY,20000);
                     check(buffered.startupBurstSeconds==23&&buffered.bufferAheadMs==20000,"Negotiated reserve lost");
                     MimDirectSessionService.Session bufferedSeek=responsive.restart(buffered.token,1000,"off");

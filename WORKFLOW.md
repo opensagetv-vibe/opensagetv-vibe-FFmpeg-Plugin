@@ -16,22 +16,28 @@ historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
 for the hash-verified relocation map. Shared scripts now live in
 `projects/shared/scripts/`, but this project's initializer is self-contained.
 
-## Central artifact storage (workspace override, 2026-12-09)
+## Task evidence lifecycle (current workspace layout)
 
-Raw recordings, screenshots and session logs are not project content. In the
-managed workspace use `../../artifacts/opensagetv-vibe-FFmpeg-Plugin/active/<task-ID>/` for ongoing
-evidence, `../../artifacts/temp/` for disposable staging, and workspace-root
-`deleteme/` for retired data. Preserve compact outcomes in this project's
-`artifacts/results/<task-ID>/`. Do not recreate old project-local capture roots
-or junctions. Existing historical raw paths map through the workspace
-STOCK-CLEANUP-001 relocation/retirement receipts. For older tools, supply or
-update the explicit central output path before reuse. Source, canonical
-fixtures, credentials, pairing identities, caches and current delivery/build
-interfaces remain maintained inputs, not blanket cleanup targets.
+Use this project's `python workspace.py` before writing task data. Active raw
+captures, logs and staging belong in `../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/<task-ID>/`;
+compact results belong in `../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/<task-ID>/`.
+The root `../../artifacts/` path and project-local `artifacts/` capture roots
+are legacy paths, not destinations for new output. Update old tool arguments
+before running them; do not recreate those folders.
 
-Use workspace `scripts/workspace-artifacts.py path|audit|retire` and
-`artifacts/README.md`; retire completed task data in the same session after
-recording results. This supersedes older project-local raw-capture paths below.
+At task closure, preserve the compact result and any unresolved failure or
+canonical input. Preview `python -B ../shared/scripts/workspace-artifacts.py
+retire --project opensagetv-vibe-FFmpeg-Plugin --task TASK-001 --reason "completed and reviewed"`,
+then rerun with `--execute` in the same session after checking the exact
+source/destination. This moves redundant raw data to
+`../../workspace/_deleteme/opensagetv-vibe-FFmpeg-Plugin/tmp/active/<task-ID>/` with a verified
+receipt; it never permanently deletes it. If evidence is mixed, first isolate
+only the reviewed redundant files and use the exact-path retirement tool.
+Run `python -B ../shared/scripts/workspace-artifacts.py audit` after the test
+session to catch old roots and result-backed raw folders that still need review.
+A result is a review candidate, not automatic proof that all raw data is safe
+to retire. The canonical cleanup report is
+`../../workspace/shared/output/CLEANUP_REPORT.md`.
 
 
 Cold capability queries may need more time than ordinary status. The bounded
@@ -89,6 +95,13 @@ still invokes the stock manager; no arbitrary API/expression/registry/JAR seed.
 Pending RESTART means staged, not runtime-loaded: independently wait for actual
 recording/UI/client idle, then use the separately authorized guarded restart.
 Verify installed wrapper/classes/stock hashes before affected consumer tests.
+For Direct continuous HTTP/WebSocket in Docker bridge mode, compare the
+plugin-advertised `continuousTsPort` with the actual published host/container
+port and client reachability **before** attributing `Connection refused` to
+Media3, WebKit or GPU decode. The fixed listener defaults to TCP31911; publish
+the same number externally. Host-network Unraid needs no Docker port map.
+If binding fails, require advertised revision0 and verify HLS fallback. Never
+count API port reachability alone as continuous data-port reachability.
 Only a legacy server missing these controls needs the one-time normal STV
 bootstrap. A retiring UI is not idle; never change its count to satisfy a gate.
 

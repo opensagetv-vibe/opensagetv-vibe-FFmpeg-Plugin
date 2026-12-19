@@ -37,19 +37,39 @@ public final class RuntimeBitrateSelfTest {
         status();
         if(running)throw new IllegalStateException("bitrate_test_already_running");
         final RuntimePaths paths=RuntimePaths.detect();
-        if(!RuntimeBitrateControl.platformQualified(paths,new MimRuntime(paths).capabilities(false).json))throw new IllegalStateException("bitrate_test_platform_unqualified");
-        Object capability=new MimRuntime(paths).capabilities(false).json.get("runtimeBitrateControlRevision");
+        Map<String,Object> caps=new MimRuntime(paths).capabilities(false).json;
+        if(!RuntimeBitrateControl.platformQualified(paths,caps))throw new IllegalStateException("bitrate_test_platform_unqualified");
+        Object capability=caps.get("runtimeBitrateControlRevision");
         if(!(capability instanceof Number)||((Number)capability).doubleValue()!=1.0)throw new IllegalStateException("runtime_test_requires_new_mim");
         requireIdle(paths);
-        final String backend=RuntimeBitrateControl.backend(new MimRuntime(paths).capabilities(false).json);
+        String selected=RuntimeBitrateControl.backend(caps);
+        final boolean qualifyVaapi="vaapi".equals(caps.get("selectedBackend"))&&
+            !RuntimeBitrateControl.revision(caps,"runtimeBitrateVaapiRevision")&&vaapiCandidate(paths,caps);
+        final String backend=qualifyVaapi?"vaapi":selected;
         if(backend.isEmpty())throw new IllegalStateException("bitrate_test_qualified_hardware_unavailable");
-        running=true;result="{\"state\":\"running\",\"encoder\":\"h264_"+backend+"\",\"maximumSeconds\":125}";
-        Thread worker=new Thread(()->run(paths,backend),"vibe-runtime-bitrate-self-test");worker.setDaemon(true);worker.start();return result;
+        running=true;result="{\"state\":\"running\",\"encoder\":\"h264_"+backend+"\",\"maximumSeconds\":"+(qualifyVaapi?230:125)+"}";
+        Thread worker=new Thread(()->run(paths,backend,qualifyVaapi),"vibe-runtime-bitrate-self-test");worker.setDaemon(true);worker.start();return result;
     }
-    private static void run(RuntimePaths paths,String backend){
+    static boolean vaapiCandidate(RuntimePaths paths,Map<String,Object> caps){
+        if(paths.windows||!"linux-x64".equals(caps.get("platform")))return false;
+        Object all=caps.get("backends");
+        if(!(all instanceof Map))return false;
+        Object vaapi=((Map<?,?>)all).get("vaapi");
+        return vaapi instanceof Map&&Boolean.TRUE.equals(((Map<?,?>)vaapi).get("usable"));
+    }
+    private static void run(RuntimePaths paths,String backend,boolean qualifyVaapi){
         Path dir=null;Process owned=null;long began=System.nanoTime();
         final Deque<String> logTail=new ArrayDeque<String>();
         try{
+            if(qualifyVaapi){
+                requireIdle(paths);
+                String qualification=capture(Arrays.asList(paths.mimExecutable.toString(),
+                    "--mim-qualify-vaapi-rate"),105000);
+                if(!qualification.contains("\"state\":\"PASS\""))throw new IOException("vaapi_measured_qualification_failed");
+                Map<String,Object> proven=new MimRuntime(paths).capabilities(true).json;
+                if(!RuntimeBitrateControl.revision(proven,"runtimeBitrateVaapiRevision"))
+                    throw new IOException("vaapi_measured_proof_not_advertised");
+            }
             Files.createDirectories(paths.runtimeDir.resolve("cache/runtime-rate-tests"));
             dir=Files.createTempDirectory(paths.runtimeDir.resolve("cache/runtime-rate-tests"),"owned-");
             Path ini=dir.resolve("test.ini");Files.copy(paths.ini,ini);

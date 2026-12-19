@@ -6,6 +6,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -17,10 +18,16 @@ import java.util.Map;
  */
 final class CompletedSourceProbeCache {
     interface Probe { Long durationMs(Path source); }
+    interface OutputProbe { Map<String,Object> output(Path source) throws IOException; }
     static final class Result {
         final Long durationMs;
         final String disposition;
         Result(Long durationMs,String disposition){this.durationMs=durationMs;this.disposition=disposition;}
+    }
+    static final class OutputResult {
+        final Map<String,Object> output;
+        final String disposition;
+        OutputResult(Map<String,Object> output,String disposition){this.output=output;this.disposition=disposition;}
     }
     private static final class Identity {
         final Object key;
@@ -40,8 +47,16 @@ final class CompletedSourceProbeCache {
         final Identity identity,tool;final long durationMs;
         Entry(Identity identity,Identity tool,long durationMs){this.identity=identity;this.tool=tool;this.durationMs=durationMs;}
     }
+    private static final class OutputEntry {
+        final Identity identity,tool;
+        final Map<String,Object> output;
+        OutputEntry(Identity identity,Identity tool,Map<String,Object> output){
+            this.identity=identity;this.tool=tool;this.output=output;
+        }
+    }
     private final Path probeTool;
     private final Map<Path,Entry> entries;
+    private final Map<Path,OutputEntry> outputEntries;
     private long epoch;
     CompletedSourceProbeCache(Path probeTool){this(32,probeTool);}
     CompletedSourceProbeCache(final int capacity,Path probeTool){
@@ -50,6 +65,9 @@ final class CompletedSourceProbeCache {
         this.probeTool=probeTool;
         entries=new LinkedHashMap<Path,Entry>(capacity,0.75f,true){
             @Override protected boolean removeEldestEntry(Map.Entry<Path,CompletedSourceProbeCache.Entry> eldest){return size()>capacity;}
+        };
+        outputEntries=new LinkedHashMap<Path,OutputEntry>(capacity,0.75f,true){
+            @Override protected boolean removeEldestEntry(Map.Entry<Path,OutputEntry> eldest){return size()>capacity;}
         };
     }
     Result duration(Path source,boolean confirmedCompleted,Probe probe){
@@ -76,5 +94,30 @@ final class CompletedSourceProbeCache {
         }
         return new Result(duration,"miss");
     }
-    void clear(){synchronized(entries){epoch++;entries.clear();}}
+    OutputResult output(Path source,boolean confirmedCompleted,OutputProbe probe)throws IOException {
+        Path key=source.toAbsolutePath().normalize();
+        if(!confirmedCompleted)return new OutputResult(probe.output(source),"bypass_writer");
+        Identity before=Identity.read(source),tool=Identity.read(probeTool);
+        if(before==null||tool==null)return new OutputResult(probe.output(source),"bypass_identity");
+        final long observedEpoch;
+        synchronized(entries){
+            observedEpoch=epoch;
+            OutputEntry entry=outputEntries.get(key);
+            if(entry!=null&&entry.identity.same(before)&&entry.tool.same(tool))
+                return new OutputResult(entry.output,"hit");
+            outputEntries.remove(key);
+        }
+        Map<String,Object> output=probe.output(source);
+        Identity after=Identity.read(source);
+        if(!before.same(after)||!tool.same(Identity.read(probeTool)))
+            return new OutputResult(output,"input_changed");
+        if(output==null||output.isEmpty())return new OutputResult(output,"unknown");
+        Map<String,Object> snapshot=Collections.unmodifiableMap(new LinkedHashMap<String,Object>(output));
+        synchronized(entries){
+            if(epoch!=observedEpoch)return new OutputResult(output,"bypass_lifecycle");
+            outputEntries.put(key,new OutputEntry(after,tool,snapshot));
+        }
+        return new OutputResult(snapshot,"miss");
+    }
+    void clear(){synchronized(entries){epoch++;entries.clear();outputEntries.clear();}}
 }

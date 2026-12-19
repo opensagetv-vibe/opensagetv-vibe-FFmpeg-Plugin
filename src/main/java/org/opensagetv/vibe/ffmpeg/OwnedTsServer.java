@@ -31,8 +31,12 @@ final class OwnedTsServer implements Closeable {
         new SynchronousQueue<Runnable>(),r->{Thread t=new Thread(r,"vibe-owned-ts-delivery");t.setDaemon(true);return t;});
     private volatile boolean closed;
     OwnedTsServer(String address,MimDirectSessionService service)throws IOException {
+        this(address,0,service);
+    }
+    OwnedTsServer(String address,int port,MimDirectSessionService service)throws IOException {
+        if(port!=0&&(port<1024||port>65535))throw new IllegalArgumentException("continuous TS port is outside 1024-65535");
         this.service=service;listener=ServerSocketChannel.open();
-        try{listener.bind(new InetSocketAddress(InetAddress.getByName(address),0),8);}
+        try{listener.bind(new InetSocketAddress(InetAddress.getByName(address),port),8);}
         catch(IOException failure){listener.close();throw failure;}
         service.continuousPort(((InetSocketAddress)listener.getLocalAddress()).getPort());
         Thread accept=new Thread(()->{

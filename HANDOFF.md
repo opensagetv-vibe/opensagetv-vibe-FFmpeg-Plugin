@@ -1,5 +1,36 @@
 # OpenSageTV Vibe FFmpeg Plugin handoff
 
+## 2026-12-19 0.1.43 beta candidate
+
+Stock-JAR Java 8 tests, source validation and deterministic package checks
+pass with the released MIM0.4.51 Linux/Windows runtime archives. The package
+checksum list is now limited to the exact current-version release assets,
+not stale output from previous builds. Exact-head CI and independent release
+download remain publication gates. Installed RX5500/Intel/NVIDIA results below
+retain their recorded host, driver and source scopes.
+
+## DIRECT-SEEK-002 — completed-source seek probe reuse, 2026-12-18
+
+Stock `.232` now runs manager-installed developer version
+`0.1.42.20261218.133147`. Confirmed-completed Direct/HLS sources reuse
+identity-checked output metadata; growing/unknown sources never do. The
+first readable output-segment probe no longer repeats its dimension check.
+The plugin suite and affected Non-Pro Media3 HLS/Direct seeks pass. Measured
+first-frame HLS seeks were 3.50/2.70/2.36 seconds in the focused run and
+Direct 3.44 seconds; variable, not a universal speed guarantee. The remaining
+wait is mostly producer/segment preparation, so Transcoded Push remains the
+low-latency continuous option. No client APK, Core or stock FFmpeg change.
+[Result](../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/DIRECT-SEEK-002/RESULT.md).
+
+## STOCK-020 RX5500 measured rate, 2026-12-17
+
+The optional settings test now qualifies a selected usable Linux VA-API
+adapter before the existing isolated plugin test. Private manager `.185`
+version 0.1.42.20261217.3/MIM0.4.47 passes installed 6004/2017/2493 kbps,
+same encoder and strict decode. Web Chromium/WebKit pass two in-place HLS
+steps and seek/EOF. The rate opt-in is restored off. Non-Pro active-rate and
+live/growing still need separate evidence; stock Core/FFmpeg remain protected.
+
 ## FFMPEG-INTEL185-FULLGPU-001 — scoped installed follow-up 2026-12-15
 
 Private manager `.21` installed MIM0.4.43 and the generic Mesa D3D12 EOF

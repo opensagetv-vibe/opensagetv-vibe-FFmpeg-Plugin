@@ -180,10 +180,27 @@ independently recheck writer status. This is a bounded production allowance,
 not a promise that the decoder or network can fill that reserve immediately.
 No shared INI, original FFmpeg, native wrapper or stock Core change is needed.
 
+DIRECT-SEEK-003 adds two independent numeric capabilities:
+`shortHlsSegmentRevision=1` accepts `hlsProfile=responsive_fast`, and
+`hlsBufferExtendedRevision=1` extends the optional `bufferAheadMs` ceiling to
+30000. The fast profile keeps the response's `hlsProfile=responsive` contract
+but reports `segmentTargetMs=500`; it forces half-second keyframes and uses a
+360-entry half-second playlist so the retained time span stays near 180 s.
+Omitted capability/profile requests retain the one-second/20000 policy.
+Only confirmed completed files can use the larger bounded initial burst;
+active or unknown writers remain paced even if the client supplies a reserve.
+The response also reports `preflightMs`, `launchMs`, `captionClaimMs`, and
+`totalStartMs` beside `startupReadyMs`. These are server phases, not end-to-end
+first-video measurements. Updated Android Media3/Exo may refill close to their
+configured 30 s ceiling only when that completed HLS session confirms the
+full 30000 ms reserve; neither the reserve nor the ceiling guarantees that a
+future target is downloaded. See DIRECT-SEEK-003's focused physical result.
+
 Android explicitly starts this profile at the representation origin (or its
 existing quality join position), never the HLS library's default live edge.
 It shortens only the startup reserve to at most250ms, preserving configured
-lower reserves, min/max/rebuffer bounds and native play/pause decisions.
+lower reserves, max/rebuffer bounds and native play/pause decisions. The
+negotiated completed-file refill exception above is the only min-buffer change.
 Missing support uses legacy HLS, not a false responsive acceptance. These are
 development automated/CPU-qualified features; physical GPU/Android/WAN and
 Windows runtime acceptance are not claimed by the capability flag.
@@ -243,6 +260,14 @@ inputs retain the original bounded probe. `durationProbeCache` is a closed
 status (`hit`, `miss`, `not_needed`, or bounded bypass/unknown reason), never an
 export of file identity. Seek clamping, source authorization, timeouts, caption
 and producer policy remain owned by this service.
+
+The same completed-file and tool-identity rule now applies to the source
+stream/output metadata needed by revision-1 transcodes. `sourceOutputProbeCache`
+reports its hit/miss/bypass state without exposing paths or identities. Every
+request rechecks SageTV writer truth; live or unknown-writer inputs are never
+reused. The first readable output segment's full FFprobe result can satisfy
+the existing positive-width-and-height transcode readiness check, avoiding a
+second equivalent FFprobe while retaining the narrow fallback on failure.
 
 ## Optional24 scrub-preview contract (consumer qualification in progress)
 

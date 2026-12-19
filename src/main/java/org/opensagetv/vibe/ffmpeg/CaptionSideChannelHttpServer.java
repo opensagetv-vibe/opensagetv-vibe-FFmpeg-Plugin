@@ -25,6 +25,7 @@ import java.util.concurrent.ThreadFactory;
 final class CaptionSideChannelHttpServer {
     private final String bindAddress;
     private final int port;
+    private final int continuousPort;
     private final CaptionSideChannelService service;
     private final MimDirectSessionService direct;
     private final DirectWatchRecoveryService recovery;
@@ -44,12 +45,22 @@ final class CaptionSideChannelHttpServer {
                                  CaptionSideChannelService service,
                                  MimDirectSessionService direct,
                                  DirectWatchRecoveryService recovery) {
+        this(bindAddress,port,0,service,direct,recovery);
+    }
+
+    CaptionSideChannelHttpServer(String bindAddress, int port, int continuousPort,
+                                 CaptionSideChannelService service,
+                                 MimDirectSessionService direct,
+                                 DirectWatchRecoveryService recovery) {
         if (bindAddress == null || bindAddress.trim().length() == 0)
             throw new IllegalArgumentException("Caption API bind address is empty");
         if (port < 1024 || port > 65535)
             throw new IllegalArgumentException("Caption API port is outside 1024-65535");
+        if (continuousPort != 0 && (continuousPort < 1024 || continuousPort > 65535 || continuousPort == port))
+            throw new IllegalArgumentException("Continuous TS port is invalid or equals the API port");
         this.bindAddress = bindAddress;
         this.port = port;
+        this.continuousPort = continuousPort;
         this.service = service;
         this.direct = direct;
         this.recovery = recovery;
@@ -99,7 +110,7 @@ final class CaptionSideChannelHttpServer {
             }
         });
         server.setExecutor(executor);
-        if(direct!=null)try{continuousServer=new OwnedTsServer(bindAddress,direct);}
+        if(direct!=null)try{continuousServer=new OwnedTsServer(bindAddress,continuousPort,direct);}
         catch(IOException unavailable){direct.continuousPort(0);}
         server.start();
     }
@@ -266,16 +277,16 @@ final class CaptionSideChannelHttpServer {
                         required(query,"source"),required(query,"mode"),number(query.get("startMs"),0L,0L,14L*86400000L),
                         query.get("deinterlace"),booleanValue(query.get("active"),false),adaptiveMin,adaptiveMax,startup,
                         booleanValue(query.get("runtimeRateControl"),false),DirectOutputOptions.from(query),
-                        (int)number(query.get("bufferAheadMs"),0L,0L,20000L)) : startup ? direct.createAdaptive(
+                        (int)number(query.get("bufferAheadMs"),0L,0L,MimDirectSessionService.MAX_BUFFER_AHEAD_MS)) : startup ? direct.createAdaptive(
                         required(query,"source"),required(query,"mode"),
                         number(query.get("startMs"),0L,0L,14L*86400000L),query.get("deinterlace"),booleanValue(query.get("active"),false),
                         adaptiveMin,adaptiveMax,query.get("hlsProfile"),booleanValue(query.get("runtimeRateControl"),false),DirectOutputOptions.from(query),
-                        (int)number(query.get("bufferAheadMs"),0L,0L,20000L)) : direct.create(
+                        (int)number(query.get("bufferAheadMs"),0L,0L,MimDirectSessionService.MAX_BUFFER_AHEAD_MS)) : direct.create(
                         required(query, "source"), required(query, "mode"),
                         number(query.get("startMs"), 0L, 0L, 14L * 86400000L),
                         query.get("deinterlace"), booleanValue(query.get("active"), false),
                         (int)number(query.get("videoKbps"),6000L,250L,50000L),query.get("hlsProfile"),booleanValue(query.get("runtimeRateControl"),false),DirectOutputOptions.from(query),
-                        (int)number(query.get("bufferAheadMs"),0L,0L,20000L));
+                        (int)number(query.get("bufferAheadMs"),0L,0L,MimDirectSessionService.MAX_BUFFER_AHEAD_MS));
                 if(adaptiveMin>0&&!startup&&delivery==null)direct.configureAdaptive(session.token,adaptiveMin,adaptiveMax);
                 send(exchange, 200, session.json());
             } catch (IllegalArgumentException invalid) {

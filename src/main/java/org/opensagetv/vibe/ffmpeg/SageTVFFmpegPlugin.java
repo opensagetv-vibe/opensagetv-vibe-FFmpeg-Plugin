@@ -19,7 +19,7 @@ import sage.SageTVPluginRegistry;
  * API and the companion STVi both call these methods, which edit the INI file.
  */
 public final class SageTVFFmpegPlugin implements SageTVPlugin {
-    public static final String VERSION = "0.1.42";
+    public static final String VERSION = "0.1.43";
     private final RuntimePaths paths;
     private final MimRuntime mim;
     private final LauncherRepair launcher;
@@ -75,6 +75,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         add("caption_side_channel.enabled", "caption_side_channel", "enabled", "false", CONFIG_BOOL, null, "Fixed Caption Side Channel");
         add("caption_side_channel.bind_address", "caption_side_channel", "bind_address", "0.0.0.0", CONFIG_TEXT, null, "Caption API Bind Address");
         add("caption_side_channel.api_port", "caption_side_channel", "api_port", "31910", CONFIG_INTEGER, null, "Caption API Port");
+        add("caption_side_channel.continuous_ts_port", "caption_side_channel", "continuous_ts_port", "31911", CONFIG_INTEGER, null, "Continuous TS Port");
         add("caption_side_channel.port_base", "caption_side_channel", "port_base", "31920", CONFIG_INTEGER, null, "Caption Listener Port Base");
         add("caption_side_channel.pool_size", "caption_side_channel", "pool_size", "2", CONFIG_INTEGER, null, "Caption Listener Slots");
         add("caption_side_channel.max_records", "caption_side_channel", "max_records", "4096", CONFIG_INTEGER, null, "Caption Record Limit");
@@ -327,7 +328,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         if (setting != null && setting.startsWith("hardwareTest.")) return "";
         if (setting != null && setting.startsWith("health.")) return "";
         if ("action.runHardwareTest".equals(setting)) return "Runs bounded synthetic decode, hardware-filter, encode, and full-pipeline tests. It does not change the selected backend or live INI.";
-        if ("action.runBitrateTest".equals(setting)) return "Runs a bounded synthetic 6 -> 2 -> 2.5 Mbps test using qualified QSV/NVENC, Windows AMF or the explicitly qualified WSL VAAPI profile. Stop playback first; recordings and other transcodes are protected. Measured rates are saved in the plugin reports folder. User INI and stock files are unchanged.";
+        if ("action.runBitrateTest".equals(setting)) return "Runs a bounded synthetic 6 -> 2 -> 2.5 Mbps test using qualified QSV/NVENC, Windows AMF or VAAPI. An unqualified VAAPI device first runs an explicit measured 6 -> 2 -> 6 Mbps same-process test. Stop playback first; recordings and other transcodes are protected. Measured rates are saved in the plugin reports folder. User INI and stock files are unchanged.";
         if ("action.exportHardwareReport".equals(setting)) return "Exports the latest credential-free JSON result to the server plugin reports directory. Run the hardware test first.";
         if ("action.restoreDefaultIni".equals(setting)) return "Press twice within 15 seconds. The current live INI is backed up before the default is restored.";
         if (setting != null && setting.startsWith("action.")) return "Server-side maintenance action; stock ffmpeg is never replaced.";
@@ -419,6 +420,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
             captionHttp = new CaptionSideChannelHttpServer(
                     ini.get("caption_side_channel", "bind_address", "0.0.0.0").trim(),
                     integer(ini.get("caption_side_channel", "api_port", "31910"), 31910),
+                    integer(ini.get("caption_side_channel", "continuous_ts_port", "31911"), 31911),
                     captions, directMedia,new DirectWatchRecoveryService(
                             DirectWatchSnapshot.STOCK_API,() -> System.nanoTime()/1_000_000L)).withPush(continuousPush);
             captionHttp.start();

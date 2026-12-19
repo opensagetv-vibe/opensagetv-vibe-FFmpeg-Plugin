@@ -147,7 +147,9 @@ def main() -> int:
         target = output / name.removesuffix(".template")
         render(root / "manifests" / name, replacements, target)
 
-    checksummed = sorted(path for path in output.iterdir() if path.is_file() and path.name != "SHA256SUMS")
+    release_artifacts = [jar_zip, linux_zip, windows_zip, stvi_zip]
+    release_artifacts.extend(output / name.removesuffix(".template") for name in manifest_inputs)
+    checksummed = sorted(release_artifacts, key=lambda path: path.name)
     sums = "".join(f"{digest(path, 'sha256')}  {path.name}\n" for path in checksummed)
     (output / "SHA256SUMS").write_text(sums, encoding="utf-8", newline="\n")
     report_lines = [

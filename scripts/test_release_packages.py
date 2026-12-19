@@ -106,6 +106,12 @@ def main() -> int:
 
     sums = (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     assert sums
+    release_names = {
+        jar_zip.name, linux_zip.name, windows_zip.name, stvi_zip.name,
+        "SageTVFFmpegPluginLinux.xml", "SageTVFFmpegPluginWindowsx64.xml",
+        "SageTVFFmpegPluginSTVILinux.xml", "SageTVFFmpegPluginSTVIWindowsx64.xml",
+    }
+    assert {line.split("  ", 1)[1] for line in sums} == release_names
     for line in sums:
         checksum, name = line.split("  ", 1)
         assert hashlib.sha256((out / name).read_bytes()).hexdigest() == checksum

@@ -1,5 +1,22 @@
 # OpenSageTV Vibe FFmpeg Plugin tasks
 
+- [ ] **FFMPEG-RELEASE-043 — publish scoped 0.1.43 beta.** Validate the final
+  stock-JAR package with MIM 0.4.51 Linux/Windows archives, exact-head CI,
+  immutable GitHub assets and matching SageTV catalog update. Preserve
+  source-specific GPU limits and existing stock/older-client fallback.
+
+STOCK-020 dependency update, 2026-12-17: the optional settings test plus
+MIM0.4.47/private manager `.185` now qualify generic per-selected-device
+RX5500 VA-API in-place control. The installed test measured
+6004/2017/2493 kbps for 6000/2000/2500 with one encoder and clean decode;
+Chromium/WebKit HLS pass two control steps, video, seek and EOF. The later
+private manager `.7` loads MIM0.4.51: scoped same-encoder warm start fixes
+fixed-rate 2500 kbps cold startup; Non-Pro fixed/adaptive A/V/seek/EOF and
+Chromium/WebKit fixed HLS start/seek/EOF pass. Non-Pro completed-file
+active-rate is closed; live/growing and browser caption-after-seek remain in
+the owning STOCK-020/MIM task. The site runtime-rate opt-in was restored
+false; no public release or all-GPU default-on claim follows.
+
 PUBLISH-002 (Web owner),2026-12-09: user authorizes0.1.42 beta publication with
 MIM0.4.40 dependencies. Package/provider version identity is aligned to42;
 revalidate stock-JAR contracts, launchers and deterministic complete packages.
@@ -194,6 +211,40 @@ No active MIM-DIRECT-005 commissioning work remains. Release packaging and
 publication remain separately gated by WORKFLOW.md.
 
 ## Checklist change ledger
+
+- [x] **DIRECT-SEEK-003 (2026-12-18) — negotiated fast HLS and startup
+  phases.** Optional 500 ms segments and a 30 s completed-file reserve
+  preserve the old 1 s contract and live no-burst rule. Three-run provider
+  median first-output time was 895 ms versus 1002 ms for 1 s segments.
+  Stock `.232` manager install, 20 protected-file checks, plugin suite,
+  Non-Pro Media3/Exo buffered-seek/A/V and final zero-owner gates pass.
+  Out-of-buffer seeks remain variable; no Pro/live/publication inference.
+  [Result](../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/DIRECT-SEEK-003/RESULT.md).
+
+- [x] **DIRECT-SEEK-002 (2026-12-18) — remove redundant completed-file
+  Direct/HLS seek probes.** Client tracing isolated provider replacement as
+  most of the Non-Pro first-frame wait. Bounded source-output metadata reuse
+  requires SageTV-confirmed completed state and unchanged source/tool identity;
+  active/unknown writers bypass it. One successful first-segment output probe
+  now satisfies the identical dimension check instead of launching a second
+  FFprobe. Stock `.232` manager-installed developer build, protected Core/FFmpeg
+  checks and affected Non-Pro HLS/Direct seek/A/V gates pass. Updated 120s
+  HLS first-frame samples are 3,501/2,701 ms versus the prior 3,972 ms
+  single sample; Direct is 3,443 ms versus prior 3,637 ms. Variability and
+  the remaining producer/segment wait are explicit; no universal latency
+  guarantee or live-source cache claim. [Result](../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/DIRECT-SEEK-002/RESULT.md).
+
+- [x] **MIM-CONTINUOUS-DOCKER-001 / STOCK-020 (2026-12-17).** Replaced the
+  ephemeral continuous HTTP/WS port with validated configurable default31911;
+  occupied-port fallback leaves the main API available. The full plugin suite
+  passes. Private manager `.8` was installed through SageTV on the isolated
+  stock Docker `.185` lab, then `-p 31911:31911` was published with the same
+  image and mounts. A fresh tuner-3 growing recording (media49615) passed
+  physical Non-Pro Media3 HTTP/WS and Chromium HTTP/WS with advancing A/V.
+  The recording stopped, tuner 3 was released, stock20/20 passed, and the
+  verified stopped predecessor was retired. HLS remains the fallback; this
+  does not qualify physical Safari or other GPUs. See STOCK-020 live-guide
+  result and cleanup receipt.
 
 - [x] **FFMPEG-INTEL185-FULLGPU-001 — scoped installed follow-up PASS
   2026-12-15.** Generic Mesa D3D12 label, unchanged compatibility INI key,

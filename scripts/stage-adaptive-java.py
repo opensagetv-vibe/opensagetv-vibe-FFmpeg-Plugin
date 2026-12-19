@@ -28,7 +28,7 @@ with C.ssh(cfg) as ssh:
  inspect=json.loads(C.remote(ssh,'docker inspect '+name))[0]
  mounts=[v['Source'] for v in inspect['Mounts'] if v['Destination']=='/opt/sagetv']
  if len(mounts)!=1 or not mounts[0].startswith('/mnt/user/appdata/'):raise RuntimeError('Unexpected appdata')
- protected=C.remote(ssh,'docker exec -w /opt/sagetv/server '+name+' sha256sum -c /usr/local/share/sagetv-stock/protected.sha256')
+ protected=C.remote(ssh,'docker exec -w /opt/sagetv/server '+name+' sha256sum -c .sagetv-gpu-stock/protected.sha256')
  directory=mounts[0]+'/server/SageTVPluginsDev.d';catalog=mounts[0]+'/server/SageTVPluginsDev.xml'
  with ssh.open_sftp() as files:
   for p in (mounts[0],mounts[0]+'/server',directory):
@@ -41,7 +41,7 @@ with C.ssh(cfg) as ssh:
   entry=entries[0];before=ET.tostring(entry)
   runtime_package=None;runtime_payload=None;runtime_filename=None
   if args.with_output_runtime:
-   runtime_root=Path('/project/output/linux-x64')
+   runtime_root=ROOT.parent.parent/'workspace/opensagetv-vibe-ffmpeg-mim/output/linux-x64'
    systems=[p for p in entry.findall('Package') if p.findtext('PackageType')=='System']
    if len(systems)!=2 or 'runtime' not in systems[-1].findtext('Location','').lower():raise RuntimeError('Expected exact runtime System package')
    runtime_package=systems[-1];runtime_filename='MIM-output-runtime-'+version+'.zip'

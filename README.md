@@ -16,7 +16,10 @@ historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
 for the hash-verified relocation map. Shared scripts now live in
 `projects/shared/scripts/`, but this project's initializer is self-contained.
 
-Development0.1.42 packages MIM40 growing-source seek correction; native RX5500
+Current 0.1.43 beta candidate packages MIM0.4.51 with the scoped RX5500
+WSL completed-file warm start, qualified selected-device rate control and
+completed-source probe reuse. Earlier development0.1.42 packages MIM40
+growing-source seek correction; native RX5500
 renderD129 qualification covers actual output/in-place rates, supported
 Non-Pro and Chromium/WebKit paths and final stock/settings preservation.
 The release42 provider now reports42 consistently with its manager package;
@@ -111,6 +114,18 @@ native encoders, shared INI, stock Core or stock FFmpeg. Missing capability keep
 the caller's ordinary startup. User2026-12-01 authorizes Android
 TRANSPORT-007/008/009/010/011/012 integration and Non-Pro qualification;
 Web host tests do not qualify Android or a real VPN.
+
+For the optional Direct continuous HTTP/WebSocket MPEG-TS delivery, the
+plugin's `caption_side_channel.continuous_ts_port` setting defaults to TCP
+31911. It is separate from the caption/Direct API port (default 31910).
+Docker **bridge** deployments must publish the same host and container port,
+for example `-p 31911:31911`, and allow that port from the intended client
+network. The server advertises its listener port to clients; remapping it to
+a different external number is not supported by this setting. Docker host
+network deployments need no port mapping. If the listener cannot bind, the
+plugin reports the continuous transport unavailable; HLS remains available.
+Older test constructors may still request an ephemeral port, but that is not
+a reliable bridge-network deployment configuration.
 
 Development TRANSPORT-005 adds optional pipeline-only continuous Push quality
 leases, independent of bitrate opt-in. They retain caption-safe Linux GPU
