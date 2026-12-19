@@ -1,10 +1,5 @@
 # OpenSageTV Vibe FFmpeg Plugin tasks
 
-- [ ] **FFMPEG-RELEASE-043 — publish scoped 0.1.43 beta.** Validate the final
-  stock-JAR package with MIM 0.4.51 Linux/Windows archives, exact-head CI,
-  immutable GitHub assets and matching SageTV catalog update. Preserve
-  source-specific GPU limits and existing stock/older-client fallback.
-
 STOCK-020 dependency update, 2026-12-17: the optional settings test plus
 MIM0.4.47/private manager `.185` now qualify generic per-selected-device
 RX5500 VA-API in-place control. The installed test measured
@@ -211,6 +206,14 @@ No active MIM-DIRECT-005 commissioning work remains. Release packaging and
 publication remain separately gated by WORKFLOW.md.
 
 ## Checklist change ledger
+
+- [x] **FFMPEG-RELEASE-043 — scoped 0.1.43 beta published and catalog update
+  submitted (2026-12-19).** Exact-head `241647f` CI, stock-JAR Java 8 tests,
+  source contracts and deterministic package validation pass with MIM0.4.51.
+  Nine release assets were independently downloaded; the eight payloads match
+  `SHA256SUMS`. SageTV plugin catalog PR144 changes four existing Linux/Windows
+  and STVI leaves; catalog validation passes. Maintainer merge/aggregation is
+  external. GPU evidence remains source/host-specific, with stock fallback.
 
 - [x] **DIRECT-SEEK-003 (2026-12-18) — negotiated fast HLS and startup
   phases.** Optional 500 ms segments and a 30 s completed-file reserve
