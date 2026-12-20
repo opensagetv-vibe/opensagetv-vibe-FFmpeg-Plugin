@@ -212,8 +212,8 @@ publication remain separately gated by WORKFLOW.md.
   source contracts and deterministic package validation pass with MIM0.4.51.
   Nine release assets were independently downloaded; the eight payloads match
   `SHA256SUMS`. SageTV plugin catalog PR144 changes four existing Linux/Windows
-  and STVI leaves; catalog validation passes. Maintainer merge/aggregation is
-  external. GPU evidence remains source/host-specific, with stock fallback.
+  and STVI leaves; catalog validation, merge and generated aggregation pass.
+  GPU evidence remains source/host-specific, with stock fallback.
 
 - [x] **DIRECT-SEEK-003 (2026-12-18) — negotiated fast HLS and startup
   phases.** Optional 500 ms segments and a 30 s completed-file reserve

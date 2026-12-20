@@ -9,7 +9,7 @@ not stale output from previous builds. Exact-head `241647f` CI passed; the
 [0.1.43 beta](https://github.com/opensagetv-vibe/opensagetv-vibe-FFmpeg-Plugin/releases/tag/v0.1.43)
 has nine independently downloaded assets and the eight payload checksums
 match. Matching [SageTV catalog PR144](https://github.com/OpenSageTV/sagetv-plugin-repo/pull/144)
-passes validation; upstream merge/aggregation remains external. Installed
+passes validation, merged and appears in the generated catalog. Installed
 RX5500/Intel/NVIDIA results below retain their recorded scopes.
 
 ## DIRECT-SEEK-002 — completed-source seek probe reuse, 2026-12-18
