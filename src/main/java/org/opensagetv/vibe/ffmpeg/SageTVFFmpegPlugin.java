@@ -19,7 +19,7 @@ import sage.SageTVPluginRegistry;
  * API and the companion STVi both call these methods, which edit the INI file.
  */
 public final class SageTVFFmpegPlugin implements SageTVPlugin {
-    public static final String VERSION = "0.1.43";
+    public static final String VERSION = "0.1.44";
     private final RuntimePaths paths;
     private final MimRuntime mim;
     private final LauncherRepair launcher;
@@ -34,7 +34,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
     private static final String[] VIRTUAL_SETTINGS = new String[] {
         "adaptiveTest.sessions", "action.adaptiveTest",
         "runtimeBitrateTest.status", "runtimeBitrateTest.reportPath", "action.runBitrateTest",
-        "health.launcher", "health.runtime", "ini.path", "ini.lastModified",
+        "health.launcher", "health.fallback", "health.runtime", "ini.path", "ini.lastModified",
         "status.mimVersion", "status.platform", "status.last.state",
         "status.last.backend", "status.last.encoder", "status.last.hardwareDecode",
         "capabilities.ffmpegVersion", "capabilities.selectedBackend",
@@ -174,6 +174,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
             if ("ini.defaultPath".equals(setting)) return paths.defaultIni.toString();
             if ("ini.lastModified".equals(setting)) return Files.exists(paths.ini) ? String.valueOf(Files.getLastModifiedTime(paths.ini).toMillis()) : "0";
             if ("health.launcher".equals(setting)) return launcher.health();
+            if ("health.fallback".equals(setting)) return launcher.fallbackStatus();
             if ("health.runtime".equals(setting)) return mim.health();
             if ("action.last".equals(setting)) return lastAction;
             if ("hardwareTest.reportPath".equals(setting)) return lastHardwareReportPath;
@@ -338,6 +339,7 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         Setting mapped = SETTINGS.get(setting);
         if (mapped != null) return mapped.label;
         if ("health.launcher".equals(setting)) return "Launcher Health (Read-Only)";
+        if ("health.fallback".equals(setting)) return "Disabled-MIM Fallback (Read-Only)";
         if ("health.runtime".equals(setting)) return "Runtime Health (Read-Only)";
         if ("ini.path".equals(setting)) return "Live INI Path (Read-Only)";
         if ("ini.lastModified".equals(setting)) return "Live INI Last Modified (Read-Only)";

@@ -117,7 +117,8 @@ def main() -> int:
         ("plugins/SageTVFFmpegPlugin/launcher/SageTVTranscoder", linux_launcher, 0o755),
     ], when)
     write_zip(windows_zip, [
-        ("SageTVTranscoder.exe", windows_launcher, 0o755),
+        # The Standard plugin copies this into place only after preserving an
+        # existing stock SageTVTranscoder.exe. A System ZIP cannot do that.
         ("plugins/SageTVFFmpegPlugin/launcher/SageTVTranscoder.exe", windows_launcher, 0o755),
     ], when)
     write_zip(stvi_zip, [("SageTVFFmpegPlugin.stvi", stvi, 0o644)], when)

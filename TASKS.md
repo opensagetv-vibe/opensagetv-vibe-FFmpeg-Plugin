@@ -68,6 +68,13 @@ the explicitly requested MIM-WIN-001 qualification recorded below.
 
 ## Active tasks
 
+- [ ] **FFMPEG-FALLBACK-002 - Windows disabled-MIM stock transcoder preservation (issue #1).**
+  Preserve the pre-plugin `SageTVTranscoder.exe` before installing the bridge,
+  route disabled/MIM-unavailable calls to it, retain an explicit functional
+  fallback for 0.1.43 installations that already lost the original, and prove
+  the real Windows launcher and deterministic package never blindly overwrite
+  stock bytes. Publish and reply only after affected gates pass.
+
 - [ ] **FFMPEG-COMPAT-001 - Select an actually compatible NVENC engine by
   capability, not GPU model or a blanket FFmpeg build pin.** On the local
   RTX A2000 Laptop/driver 596.59, the packaged engine requests NVENC API 13.1

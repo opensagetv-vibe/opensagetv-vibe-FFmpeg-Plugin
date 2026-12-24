@@ -57,8 +57,8 @@ def main() -> int:
         assert root_launcher.startswith(b"#!/bin/sh\n")
         assert not root_launcher.startswith(b"\x7fELF")
     assert members(windows_zip) == {
-        "SageTVTranscoder.exe", "plugins/SageTVFFmpegPlugin/launcher/SageTVTranscoder.exe"
-    }
+        "plugins/SageTVFFmpegPlugin/launcher/SageTVTranscoder.exe"
+    }, "Windows System ZIP must not overwrite the stock transcoder before backup"
     assert members(stvi_zip) == {"SageTVFFmpegPlugin.stvi"}
     with zipfile.ZipFile(jar_zip) as outer:
         jar_bytes = outer.read("SageTVFFmpegPlugin.jar")

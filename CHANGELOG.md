@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.44 beta - Windows disabled-MIM fallback (issue #1)
+
+- Stage only the canonical Windows bridge in the System package. The Standard
+  plugin saves an existing `SageTVTranscoder.exe` byte-for-byte before it
+  installs its bridge. Disabled or missing MIM uses that preserved executable,
+  not an assumed `ffmpeg.exe`.
+- For a 0.1.43 install whose original was already overwritten, use the packaged
+  `ffmpeg.real.exe` compatibility fallback and report that it is not stock via
+  `health.fallback`. Recovering the exact original requires that installation's
+  SageTV installer or a verified backup; no stock binary is fabricated.
+- Refuse to overwrite a different preserved original. Keep MIM Job Object
+  ownership, argument/exit propagation and Linux stock-FFmpeg behavior.
+
 ## 0.1.43 beta candidate — 2026-12-19
 
 - Package the scoped MIM 0.4.51 Linux/Windows runtime and expose the selected

@@ -4,8 +4,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 "$ROOT/workspace.py" >/dev/null
 
 set -a
+# Windows checkouts may use CRLF. Bash otherwise treats the trailing CR as part
+# of PLUGIN_VERSION and emits archive names containing a carriage return.
 # shellcheck disable=SC1091
-source "$ROOT/release.properties"
+source <(tr -d '\r' < "$ROOT/release.properties")
 set +a
 
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1789862400}"

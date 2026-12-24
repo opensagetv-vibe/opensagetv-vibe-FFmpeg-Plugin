@@ -5,6 +5,7 @@
 #include <fstream>
 #include <cstdlib>
 #include <cctype>
+#include <iterator>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -49,6 +50,16 @@ static bool mim_enabled(const fs::path& sageHome) {
     return enabled;
 }
 
+static bool is_vibe_bridge(const fs::path& candidate) {
+    std::error_code error;
+    const auto size=fs::file_size(candidate,error);
+    if(error||size>64u*1024u*1024u)return false;
+    std::ifstream input(candidate,std::ios::binary);
+    if(!input)return false;
+    const std::string bytes((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+    return bytes.find("SageTV FFmpeg Plugin launcher:")!=std::string::npos;
+}
+
 static fs::path executable_path() {
 #ifdef _WIN32
     std::vector<wchar_t> buf(32768);
@@ -83,8 +94,15 @@ int main(int argc, char** argv) {
         sageHome=sageHome.parent_path().parent_path().parent_path();
 #ifdef _WIN32
     const fs::path pluginTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg_MIM.exe";
-    const fs::path stockTarget = sageHome/"ffmpeg.exe";
-    const fs::path target = fs::is_regular_file(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget : stockTarget;
+    // SageTV's Windows stock transcoder is SageTVTranscoder.exe, not ffmpeg.exe.
+    // The plugin preserves it before installing this bridge. Older plugin
+    // installations did not, so retain an explicit compatibility fallback.
+    const fs::path stockTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"launcher"/"SageTVTranscoder.original.exe";
+    const fs::path legacyFfmpeg = sageHome/"ffmpeg.exe";
+    const fs::path pluginFfmpeg = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg.real.exe";
+    const fs::path target = fs::is_regular_file(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget :
+            fs::is_regular_file(stockTarget)&&!is_vibe_bridge(stockTarget) ? stockTarget :
+            fs::is_regular_file(legacyFfmpeg) ? legacyFfmpeg : pluginFfmpeg;
     if (!fs::is_regular_file(target)) { std::cerr << "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing\n"; return 127; }
     int wargc=0; LPWSTR* wargv=CommandLineToArgvW(GetCommandLineW(), &wargc);
     if (!wargv) return 126;
