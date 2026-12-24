@@ -28,6 +28,19 @@ stock-Windows executable/thumbnail gate is qualified; this is not a new
 Android, Web, GPU or all-version playback claim. See the compact result under
 `workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/FFMPEG-FALLBACK-002/`.
 
+The [source fix PR #2](https://github.com/opensagetv-vibe/opensagetv-vibe-FFmpeg-Plugin/pull/2)
+passed CI and merged. [0.1.44 beta](https://github.com/opensagetv-vibe/opensagetv-vibe-FFmpeg-Plugin/releases/tag/v0.1.44)
+has nine uploaded assets; all eight payloads passed independent SHA-256
+download verification. [Catalog PR #153](https://github.com/OpenSageTV/sagetv-plugin-repo/pull/153)
+passed validation, merged, and its generated SageTV V9 catalog contains all
+four 0.1.44 Linux/Windows Standard/STVI entries. The issue received the
+[exact-scope reply](https://github.com/opensagetv-vibe/opensagetv-vibe-FFmpeg-Plugin/issues/1#issuecomment-8039550615)
+and remains open for the user to close. The temporary `.185` development
+catalog was restored exactly;
+the native SageTV64 service is back to its pre-test Stopped/Disabled state,
+and `general.enabled=true` is restored. Local test staging remains only as
+installed-package provenance; no production `.175` or stock Core change.
+
 ## 2026-12-19 0.1.43 beta published
 
 Stock-JAR Java 8 tests, source validation and deterministic package checks
