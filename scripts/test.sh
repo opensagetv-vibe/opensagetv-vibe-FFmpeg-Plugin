@@ -18,6 +18,7 @@ mkdir -p "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-cla
 CP="$(cat "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/compile-classpath.txt")"
 javac --release 8 -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP" -d "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/PluginSmokeTest.java" \
+  "$ROOT/tests/org/opensagetv/vibe/ffmpeg/WindowsLauncherPreservationTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/CaptionSideChannelServiceTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimDirectSessionServiceTest.java" \
   "$ROOT/tests/org/opensagetv/vibe/ffmpeg/MimDirectHttpTest.java"
@@ -81,6 +82,7 @@ java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:
   org.opensagetv.vibe.ffmpeg.StockDvdStreamServiceTest "$TMP/stock-dvd-service"
 java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.DirectWatchRecoveryHttpTest "$TMP/watch-recovery-http"
 java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.PluginSmokeTest "$TMP"
+java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.WindowsLauncherPreservationTest "$TMP/windows-preservation"
 java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.CaptionSideChannelServiceTest "$TMP/caption-service"
 java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimDirectSessionServiceTest "$TMP/direct-service"
 java -cp "$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/classes:$CP:$ROOT/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/build/test-classes" org.opensagetv.vibe.ffmpeg.MimDirectHttpTest "$TMP/direct-http"

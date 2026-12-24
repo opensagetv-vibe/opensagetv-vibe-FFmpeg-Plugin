@@ -1,5 +1,33 @@
 # OpenSageTV Vibe FFmpeg Plugin handoff
 
+## FFMPEG-FALLBACK-002 - Windows issue #1 (2026-12-24)
+
+The Windows 0.1.43 bridge incorrectly routes disabled MIM to `ffmpeg.exe`,
+which a stock SageTV Windows install need not have. Version 0.1.44 stages only
+the canonical Windows bridge in its System ZIP. The Standard plugin preserves
+the original root `SageTVTranscoder.exe` before replacing it, and the bridge
+uses that executable when MIM is disabled or unavailable. A 0.1.43 upgrade
+cannot recover original bytes that were not saved: it uses the packaged
+`ffmpeg.real.exe` compatibility path and reports it as non-stock through
+`health.fallback`. The exact original may be restored from the matching
+SageTV installer. No stock Sage.jar or FFmpeg change is required.
+
+Affected qualification on stock Windows `.185`: the normal SageTV plugin
+manager installed development catalog version `0.1.44.20261224.1`, containing
+the exact 0.1.44 JAR/System archives and public MIM 0.4.51 runtime. After a
+guarded native SageTV-service restart, the root launcher matched the packaged
+canonical launcher. With `general.enabled=false`, no `ffmpeg.exe` and no saved
+original (a pre-existing 0.1.42/0.1.43-style installation), its compatibility
+fallback generated a 283-byte JPEG thumbnail with exit 0; `--mim-version` no
+longer returned the MIM identity. With `general.enabled=true` restored, the
+same launcher reported MIM 0.4.51 and generated the same thumbnail. Sage.jar
+SHA-256 remained `d76ded981b9bc51e25b9cec821b6abeb771b46c2996dc45e453349b5e703fcb0`.
+The Java preservation regression, real Windows bridge regression, full plugin
+suite, deterministic packages and stock-source validation pass. The direct
+stock-Windows executable/thumbnail gate is qualified; this is not a new
+Android, Web, GPU or all-version playback claim. See the compact result under
+`workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/FFMPEG-FALLBACK-002/`.
+
 ## 2026-12-19 0.1.43 beta published
 
 Stock-JAR Java 8 tests, source validation and deterministic package checks

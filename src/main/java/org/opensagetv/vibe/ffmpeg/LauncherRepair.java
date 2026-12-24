@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.LinkOption;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.concurrent.TimeUnit;
 
@@ -31,6 +33,11 @@ final class LauncherRepair {
     synchronized String repair() {
         try {
             if (!Files.isRegularFile(paths.canonicalLauncher)) return "FAILED: canonical launcher missing: " + paths.canonicalLauncher;
+            String preservation = preserveWindowsOriginal();
+            if (preservation != null) return "FAILED: " + preservation;
+            if (paths.windows && (!mimEnabled() || !Files.isRegularFile(paths.mimExecutable))
+                    && "unavailable".equals(fallbackStatus()))
+                return "FAILED: fallback runtime missing; root transcoder left unchanged";
             if (!paths.windows && !paths.canonicalLauncher.toFile().setExecutable(true, false))
                 return "FAILED: unable to make canonical launcher executable: " + paths.canonicalLauncher;
             Path temporary = paths.rootLauncher.resolveSibling(paths.rootLauncher.getFileName().toString() + ".vibe-plugin.tmp");
@@ -51,7 +58,47 @@ final class LauncherRepair {
         }
     }
 
+    private String preserveWindowsOriginal() throws Exception {
+        if (!paths.windows || !Files.exists(paths.rootLauncher, LinkOption.NOFOLLOW_LINKS)) return null;
+        if (!Files.isRegularFile(paths.rootLauncher, LinkOption.NOFOLLOW_LINKS))
+            return "root transcoder is not a regular file";
+        if (sha256(paths.rootLauncher).equals(sha256(paths.canonicalLauncher)) || isVibeLauncher(paths.rootLauncher))
+            return null;
+        Path original = paths.originalWindowsTranscoder;
+        if (Files.exists(original, LinkOption.NOFOLLOW_LINKS)) {
+            if (!Files.isRegularFile(original, LinkOption.NOFOLLOW_LINKS))
+                return "preserved transcoder is not a regular file";
+            if (!sha256(original).equals(sha256(paths.rootLauncher)))
+                return "a different original transcoder is already preserved; refusing to overwrite it";
+            return null;
+        }
+        Files.createDirectories(original.getParent());
+        Files.copy(paths.rootLauncher, original, StandardCopyOption.COPY_ATTRIBUTES);
+        if (!sha256(original).equals(sha256(paths.rootLauncher)))
+            return "original transcoder copy did not verify";
+        return null;
+    }
+
+    private static boolean isVibeLauncher(Path file) throws IOException {
+        if (Files.size(file) > 64L * 1024L * 1024L) return false;
+        return new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1)
+                .contains("SageTV FFmpeg Plugin launcher:");
+    }
+
+    String fallbackStatus() {
+        if (!paths.windows) return Files.isRegularFile(paths.sageHome.resolve("ffmpeg")) ? "stock FFmpeg" : "unavailable";
+        try {
+            if (Files.isRegularFile(paths.originalWindowsTranscoder, LinkOption.NOFOLLOW_LINKS)
+                    && !isVibeLauncher(paths.originalWindowsTranscoder)) return "preserved SageTVTranscoder";
+        } catch (IOException unreadable) { /* Try the next available runtime. */ }
+        if (Files.isRegularFile(paths.sageHome.resolve("ffmpeg.exe"))) return "stock ffmpeg.exe";
+        if (Files.isRegularFile(paths.ffmpegExecutable)) return "plugin FFmpeg (original unavailable)";
+        return "unavailable";
+    }
+
     private String executionHealth() {
+        if (!mimEnabled() || !Files.isRegularFile(paths.mimExecutable))
+            return "unavailable".equals(fallbackStatus()) ? "fallback runtime missing" : "healthy";
         Process process = null;
         try {
             process = new ProcessBuilder(paths.rootLauncher.toString(), "--mim-version")
@@ -70,6 +117,16 @@ final class LauncherRepair {
             return "launcher execution failed: " + e.getMessage();
         } finally {
             if (process != null && process.isAlive()) process.destroyForcibly();
+        }
+    }
+
+    private boolean mimEnabled() {
+        try {
+            if (!Files.isRegularFile(paths.ini) || !Files.isReadable(paths.ini)) return false;
+            String value = IniDocument.load(paths.ini).get("general", "enabled", "true").trim().toLowerCase(java.util.Locale.ROOT);
+            return !("false".equals(value) || "0".equals(value) || "no".equals(value) || "off".equals(value));
+        } catch (Exception unavailable) {
+            return false;
         }
     }
 

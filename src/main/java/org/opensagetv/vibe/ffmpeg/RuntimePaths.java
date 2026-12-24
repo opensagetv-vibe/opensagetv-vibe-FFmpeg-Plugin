@@ -20,8 +20,9 @@ final class RuntimePaths {
     final Path defaultIni;
     final Path rootLauncher;
     final Path canonicalLauncher;
+    final Path originalWindowsTranscoder;
 
-    private RuntimePaths(Path sageHome, boolean windows) {
+    RuntimePaths(Path sageHome, boolean windows) {
         this.windows = windows;
         this.sageHome = sageHome.toAbsolutePath().normalize();
         this.pluginHome = this.sageHome.resolve("plugins").resolve("SageTVFFmpegPlugin");
@@ -38,6 +39,7 @@ final class RuntimePaths {
         this.defaultIni = runtimeDir.resolve("ffmpeg.real.ini.default");
         this.rootLauncher = this.sageHome.resolve(windows ? "SageTVTranscoder.exe" : "SageTVTranscoder");
         this.canonicalLauncher = launcherDir.resolve(windows ? "SageTVTranscoder.exe" : "SageTVTranscoder");
+        this.originalWindowsTranscoder = windows ? launcherDir.resolve("SageTVTranscoder.original.exe") : null;
     }
 
     static RuntimePaths detect() {
