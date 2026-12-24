@@ -1,5 +1,19 @@
 # OpenSageTV Vibe FFmpeg Plugin tasks
 
+- [ ] **FFMPEG-BACKUP-001 - Versioned stock transcoder backups and lifecycle.**
+  Preserve a Windows stock `SageTVTranscoder.exe` beside the active bridge as
+  `SageTVTranscoder.original.exe` and `SageTVTranscoder.<VERSION>.exe` before
+  replacement; retain older versions when SageTV updates its executable and
+  restore the latest original on plugin disable/uninstall. On Linux, never
+  replace stock `ffmpeg`; save `ffmpeg.original` and `ffmpeg.<VERSION>` and
+  use the saved executable if the active stock file disappears. Exact-byte
+  verification, same-version collision protection, synthetic Windows/Linux
+  lifecycle tests, real native bridge tests and stock-JAR compilation pass in
+  the isolated branch. Remaining gate: installed-plugin disable/update and
+  fallback readback on stock Windows and Linux servers, then package/catalog
+  release. Do not claim recovery of an original already overwritten by older
+  plugin versions.
+
 STOCK-020 dependency update, 2026-12-17: the optional settings test plus
 MIM0.4.47/private manager `.185` now qualify generic per-selected-device
 RX5500 VA-API in-place control. The installed test measured

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - versioned stock transcoder preservation
+
+- Windows keeps `SageTVTranscoder.original.exe` and immutable
+  `SageTVTranscoder.<VERSION>.exe` backups beside the active bridge, rotates
+  them when SageTV replaces its transcoder, and restores the latest original
+  when the plugin is disabled or uninstalled. A same-version binary change is
+  disambiguated by its hash; a missing pre-plugin original is never fabricated.
+- Linux leaves stock `ffmpeg` untouched while keeping `ffmpeg.original` and
+  `ffmpeg.<VERSION>` snapshots. Its bridges can use the preserved copy if the
+  active stock file is absent.
+- Installed-plugin Windows/Linux qualification and release are pending.
+
 ## 0.1.44 beta - Windows disabled-MIM fallback (issue #1)
 
 - Stage only the canonical Windows bridge in the System package. The Standard

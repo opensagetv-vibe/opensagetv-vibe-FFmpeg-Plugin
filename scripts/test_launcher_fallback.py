@@ -43,5 +43,15 @@ class LauncherFallback(unittest.TestCase):
       self.assertEqual(before,hashlib.sha256(stock.read_bytes()).hexdigest())
       # A nonzero MIM result is propagated, never retried as a stock stream.
       if expected==23:self.assertNotIn('STOCK',result.stdout)
+ def test_preserved_linux_stock_fallback(self):
+  for kind,bridge in [('shell',ROOT/'launcher/SageTVTranscoder'),('native',self.cpp)]:
+   with self.subTest(kind=kind),tempfile.TemporaryDirectory(prefix='vibe-preserved-ffmpeg-') as temp:
+    home=Path(temp);runtime=home/'plugins/SageTVFFmpegPlugin/runtime';runtime.mkdir(parents=True)
+    (runtime/'ffmpeg.real.ini').write_text('[general]\nenabled=false\n')
+    preserved=home/'ffmpeg.original'
+    preserved.write_text('#!/bin/sh\nprintf "STOCK\\n"\nexit 29\n');preserved.chmod(0o755)
+    target=home/'SageTVTranscoder';shutil.copyfile(bridge,target);target.chmod(0o755)
+    result=subprocess.run([str(target)],capture_output=True,text=True)
+    self.assertEqual((29,'STOCK'),(result.returncode,result.stdout.strip()))
 
 if __name__=='__main__':unittest.main()

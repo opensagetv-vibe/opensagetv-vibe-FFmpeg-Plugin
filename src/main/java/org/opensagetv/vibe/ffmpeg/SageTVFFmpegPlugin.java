@@ -136,6 +136,8 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
     public void start() {
         try{continuousPush.clearAbandonedProfiles();}catch(Exception cleanup){log("Unable to retire abandoned Push profiles");}
         try { ensureLiveIni(); } catch (Exception e) { log("Unable to prepare INI: " + e); }
+        String preservation = launcher.preserveStockRuntime();
+        if (preservation != null) log("Stock transcoder preservation: " + preservation);
         String runtimePermissions = mim.repairExecutablePermissions();
         if (!"OK".equals(runtimePermissions)) {
             lastAction = "startup runtime permission repair: " + runtimePermissions;
@@ -151,7 +153,14 @@ public final class SageTVFFmpegPlugin implements SageTVPlugin {
         StockDvdStreamService.startSessions();
         log("started version=" + VERSION + " sageHome=" + paths.sageHome);
     }
-    public void stop() { StockDvdStreamService.stopSessions(); stopCaptionServices(); }
+    public void stop() {
+        StockDvdStreamService.stopSessions();
+        stopCaptionServices();
+        if (paths.windows) {
+            String restoration = launcher.restoreWindowsOriginal();
+            if (!"OK".equals(restoration)) log("Windows stock transcoder restoration: " + restoration);
+        }
+    }
     public void destroy() { stop(); }
 
     public String[] getConfigSettings() {

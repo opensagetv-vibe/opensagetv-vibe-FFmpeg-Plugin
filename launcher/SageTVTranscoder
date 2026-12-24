@@ -16,6 +16,8 @@ esac
 
 plugin_target="$sage_home/plugins/SageTVFFmpegPlugin/runtime/ffmpeg_MIM"
 stock_target="$sage_home/ffmpeg"
+preserved_stock_target="$sage_home/ffmpeg.original"
+plugin_ffmpeg="$sage_home/plugins/SageTVFFmpegPlugin/runtime/ffmpeg.real"
 
 plugin_ini=${SAGETV_FFMPEG_MIM_INI:-"$sage_home/plugins/SageTVFFmpegPlugin/runtime/ffmpeg.real.ini"}
 # Decide before spawning: retrying stock after an arbitrary MIM exit could
@@ -40,6 +42,12 @@ if [ -f "$plugin_target" ] && [ -x "$plugin_target" ] && [ -f "$plugin_ini" ] &&
 fi
 if [ -f "$stock_target" ] && [ -x "$stock_target" ]; then
   exec "$stock_target" "$@"
+fi
+if [ -f "$preserved_stock_target" ] && [ -x "$preserved_stock_target" ]; then
+  exec "$preserved_stock_target" "$@"
+fi
+if [ -f "$plugin_ffmpeg" ] && [ -x "$plugin_ffmpeg" ]; then
+  exec "$plugin_ffmpeg" "$@"
 fi
 
 echo "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing" >&2
