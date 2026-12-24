@@ -1,5 +1,10 @@
 # Common project workflow
 
+When publishing a fix for a public issue, update the qualified repository and
+plugin catalog, then reply with the release and exact verification scope. Leave
+the issue open for the user to close; avoid GitHub auto-closing keywords in
+commits and pull requests.
+
 ## Current local storage
 
 Run this project's `python workspace.py` from any directory to recreate

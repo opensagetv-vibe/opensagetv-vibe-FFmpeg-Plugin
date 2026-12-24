@@ -68,13 +68,6 @@ the explicitly requested MIM-WIN-001 qualification recorded below.
 
 ## Active tasks
 
-- [ ] **FFMPEG-FALLBACK-002 - Windows disabled-MIM stock transcoder preservation (issue #1).**
-  Preserve the pre-plugin `SageTVTranscoder.exe` before installing the bridge,
-  route disabled/MIM-unavailable calls to it, retain an explicit functional
-  fallback for 0.1.43 installations that already lost the original, and prove
-  the real Windows launcher and deterministic package never blindly overwrite
-  stock bytes. Publish and reply only after affected gates pass.
-
 - [ ] **FFMPEG-COMPAT-001 - Select an actually compatible NVENC engine by
   capability, not GPU model or a blanket FFmpeg build pin.** On the local
   RTX A2000 Laptop/driver 596.59, the packaged engine requests NVENC API 13.1
@@ -213,6 +206,20 @@ No active MIM-DIRECT-005 commissioning work remains. Release packaging and
 publication remain separately gated by WORKFLOW.md.
 
 ## Checklist change ledger
+
+- [x] **FFMPEG-FALLBACK-002 - Windows disabled-MIM stock transcoder preservation
+  (issue #1), completed 2026-12-24.** The 0.1.44 Windows package stages only
+  the canonical bridge; Java startup preserves a pre-plugin
+  `SageTVTranscoder.exe` byte-for-byte before replacement. Disabled/missing MIM
+  uses that original, then a pre-existing `ffmpeg.exe`, then the packaged
+  FFmpeg compatibility fallback for installations that already lost stock
+  bytes. The bridge rejects a saved Vibe launcher to avoid recursion. Full
+  plugin/Windows regression and deterministic package checks pass; stock
+  `.185` plugin-manager installation, MIM-off/on launcher/thumbnail probes and
+  protected Sage.jar hash pass. Development catalog and original disabled
+  native service startup state were restored. Source PR #2, beta release
+  v0.1.44, SageTV catalog PR #153 and issue #1 reply are published. Exact
+  scope/limitations: `workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/FFMPEG-FALLBACK-002/RESULT.md`.
 
 - [x] **FFMPEG-RELEASE-043 — scoped 0.1.43 beta published and catalog update
   submitted (2026-12-19).** Exact-head `241647f` CI, stock-JAR Java 8 tests,
