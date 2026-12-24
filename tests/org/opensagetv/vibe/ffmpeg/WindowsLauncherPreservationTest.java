@@ -159,6 +159,18 @@ public final class WindowsLauncherPreservationTest {
             check("OK".equals(realLinuxProbe.repair()), "Linux real version probe failed");
             check(Files.isRegularFile(versionHome.resolve("ffmpeg.n7.1.3")),
                     "Linux ffmpeg version backup was not named from -version");
+            Path stockGitHome = home.resolve("linux-stock-git-version");
+            Path stockGitLauncher = stockGitHome.resolve("plugins/SageTVFFmpegPlugin/launcher");
+            Files.createDirectories(stockGitLauncher);
+            Files.write(stockGitHome.resolve("ffmpeg"),
+                    "#!/bin/sh\necho 'FFmpeg version git-2e5a8927, Copyright test'\n".getBytes(StandardCharsets.UTF_8));
+            check(stockGitHome.resolve("ffmpeg").toFile().setExecutable(true, false),
+                    "Linux stock Git fixture could not be made executable");
+            Files.write(stockGitLauncher.resolve("SageTVTranscoder"), bridge);
+            check("OK".equals(new LauncherRepair(new RuntimePaths(stockGitHome, false)).repair()),
+                    "Linux stock Git version probe failed");
+            check(Files.isRegularFile(stockGitHome.resolve("ffmpeg.git-2e5a8927")),
+                    "Stock FFmpeg Git version did not produce ffmpeg.VERSION");
         }
         System.out.println("WindowsLauncherPreservationTest PASS");
     }

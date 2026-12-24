@@ -9,10 +9,19 @@
   use the saved executable if the active stock file disappears. Exact-byte
   verification, same-version collision protection, synthetic Windows/Linux
   lifecycle tests, real native bridge tests and stock-JAR compilation pass in
-  the isolated branch. Remaining gate: installed-plugin disable/update and
-  fallback readback on stock Windows and Linux servers, then package/catalog
-  release. Do not claim recovery of an original already overwritten by older
-  plugin versions.
+  the isolated branch. Stock-manager updates pass on Linux `.232` and native
+  Windows `.185`, with protected files unchanged. The Linux backup now uses
+  the actual stock `FFmpeg version git-2e5a8927,` identifier. Main-plugin
+  removal was safely blocked by installed STVI dependents on both servers;
+  at the user's request the disabled STVI add-ons were subsequently removed
+  through the stock manager and verified absent after Windows' required
+  restart. A subsequent guarded .232 main-plugin uninstall was refused
+  because the installed Web Client also depends on it; the Web Client was
+  preserved. Both main FFmpeg plugins remain installed. `.185` had already
+  lost its original transcoder before this fix. Remaining:
+  qualify main-plugin disable/uninstall and fallback on isolated fresh stock
+  installations with genuine originals, then package/catalog release. Do not
+  claim recovery of an original already overwritten by older plugin versions.
 
 STOCK-020 dependency update, 2026-12-17: the optional settings test plus
 MIM0.4.47/private manager `.185` now qualify generic per-selected-device

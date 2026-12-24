@@ -212,7 +212,10 @@ final class LauncherRepair {
             }
             if (process.exitValue() != 0) return null;
             String output = readLimited(process.getInputStream(), 512).trim();
-            java.util.regex.Matcher match = java.util.regex.Pattern.compile("(?m)^ffmpeg version ([^\\s]+)").matcher(output);
+            // Official stock SageTV FFmpeg can identify itself as
+            // "FFmpeg git-<commit>" rather than modern "ffmpeg version <id>".
+            java.util.regex.Matcher match = java.util.regex.Pattern.compile(
+                    "(?im)^ffmpeg(?:\\s+version)?\\s+([^\\s,]+)").matcher(output);
             return match.find() ? match.group(1) : null;
         } finally {
             if (process.isAlive()) process.destroyForcibly();
