@@ -97,11 +97,13 @@ int main(int argc, char** argv) {
     // SageTV's Windows stock transcoder is SageTVTranscoder.exe, not ffmpeg.exe.
     // The plugin preserves it before installing this bridge. Older plugin
     // installations did not, so retain an explicit compatibility fallback.
-    const fs::path stockTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"launcher"/"SageTVTranscoder.original.exe";
+    const fs::path stockTarget = sageHome/"SageTVTranscoder.original.exe";
+    const fs::path legacyStockTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"launcher"/"SageTVTranscoder.original.exe";
     const fs::path legacyFfmpeg = sageHome/"ffmpeg.exe";
     const fs::path pluginFfmpeg = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg.real.exe";
     const fs::path target = fs::is_regular_file(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget :
             fs::is_regular_file(stockTarget)&&!is_vibe_bridge(stockTarget) ? stockTarget :
+            fs::is_regular_file(legacyStockTarget)&&!is_vibe_bridge(legacyStockTarget) ? legacyStockTarget :
             fs::is_regular_file(legacyFfmpeg) ? legacyFfmpeg : pluginFfmpeg;
     if (!fs::is_regular_file(target)) { std::cerr << "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing\n"; return 127; }
     int wargc=0; LPWSTR* wargv=CommandLineToArgvW(GetCommandLineW(), &wargc);
@@ -144,8 +146,13 @@ int main(int argc, char** argv) {
 #else
     const fs::path pluginTarget = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg_MIM";
     const fs::path stockTarget = sageHome/"ffmpeg";
-    const fs::path target = fs::is_regular_file(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget : stockTarget;
-    if (!fs::is_regular_file(target)) { std::cerr << "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing\n"; return 127; }
+    const fs::path preservedStockTarget = sageHome/"ffmpeg.original";
+    const fs::path pluginFfmpeg = sageHome/"plugins"/"SageTVFFmpegPlugin"/"runtime"/"ffmpeg.real";
+    const auto runnable=[](const fs::path& path){return fs::is_regular_file(path)&&access(path.c_str(),X_OK)==0;};
+    const fs::path target = runnable(pluginTarget)&&mim_enabled(sageHome) ? pluginTarget :
+            runnable(stockTarget) ? stockTarget :
+            runnable(preservedStockTarget) ? preservedStockTarget : pluginFfmpeg;
+    if (!runnable(target)) { std::cerr << "SageTV FFmpeg Plugin launcher: plugin and stock runtimes missing\n"; return 127; }
     std::vector<std::string> args; args.reserve((size_t)argc); args.push_back(target.string());
     for(int i=1;i<argc;i++) args.push_back(argv[i]);
     std::vector<char*> raw; raw.reserve(args.size()+1); for(auto& s:args) raw.push_back(&s[0]); raw.push_back(nullptr);

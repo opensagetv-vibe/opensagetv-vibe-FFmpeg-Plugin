@@ -195,7 +195,9 @@ User-facing plugin name: **OpenSageTV Vibe FFmpeg Plugin**.
 - MIM runtime stays owned/released by `opensagetv-vibe-ffmpeg-mim`.
 - `ffmpeg.real.ini` remains the authoritative configuration and is user-editable.
 - The plugin edits individual INI keys while preserving comments/order/unknown settings.
-- The plugin installs/repairs a small `SageTVTranscoder` bridge because stock SageTV already prefers that executable before its `ffmpeg` fallback. On Windows the Standard plugin first preserves an existing `SageTVTranscoder.exe` at `plugins/SageTVFFmpegPlugin/launcher/SageTVTranscoder.original.exe`; the System ZIP never overwrites the root executable. Disabled MIM uses that preserved original. A 0.1.43 upgrade with no saved original uses the packaged FFmpeg engine as a compatibility fallback, reported by read-only `health.fallback`; this is not the stock transcoder.
+- The plugin installs/repairs a small `SageTVTranscoder` bridge because stock SageTV prefers that executable before its `ffmpeg` fallback. On Windows, Java preserves an existing stock `SageTVTranscoder.exe` beside it as `SageTVTranscoder.original.exe` and an immutable `SageTVTranscoder.<version>.exe` copy before replacing the root bridge. If the executable has no readable version, the copy uses a SHA-256-based name. SageTV updates that replace the root executable get a new backup; old versions are never overwritten. If a vendor reuses a version for different bytes, a SHA-256 suffix disambiguates that backup. On plugin disable/uninstall, Java restores the latest original if the root still contains the Vibe bridge. The Windows System ZIP never overwrites the root executable. An older installation that already lost its original cannot reconstruct it: disabled MIM uses the packaged FFmpeg compatibility fallback, reported by `health.fallback`.
+- If an older plugin installation already overwrote the stock Windows transcoder, run the **matching official SageTV Setup repair/reinstall** (or restore a verified backup) to put the stock `SageTVTranscoder.exe` back. Then restart SageTV with this plugin enabled: it preserves that stock executable and repairs its Vibe launcher at startup. This is a startup check, not a live watcher. A SageTV update may replace the launcher again; the same enabled-plugin startup repair applies. Do not copy an executable from another SageTV version or assume the plugin can reconstruct one that was already lost.
+- On Linux the stock `ffmpeg` is never replaced. Java copies it beside the active file as `ffmpeg.original` and `ffmpeg.<version>` before bridge repair, retaining earlier versions across SageTV updates. When the active stock file is unavailable, the bridge uses `ffmpeg.original`, then its packaged compatibility FFmpeg; disable/uninstall does not rewrite Linux's stock `ffmpeg`.
 - The STVi talks to the server-side Standard plugin; it never executes MIM locally on a remote UI.
 - Updated Core builds may discover the optional, provider-neutral DVD stream
   transform through Java `ServiceLoader`. The plugin, not Core, owns all MIM
@@ -441,12 +443,15 @@ Windows launcher from the common Linux builder:
 SAGE_HOME/
   Sage.jar                         stock, untouched
   ffmpeg                           stock, untouched
+  ffmpeg.original                  Linux latest stock backup, if present
+  ffmpeg.<version>                 Linux preserved prior versions, if present
   SageTVTranscoder[.exe]           tiny plugin bridge
+  SageTVTranscoder.original.exe    Windows latest stock backup, if present
+  SageTVTranscoder.<version>.exe   Windows preserved prior versions, if present
   plugins/
     SageTVFFmpegPlugin/
       launcher/
         SageTVTranscoder[.exe]     canonical repair copy
-        SageTVTranscoder.original.exe  preserved pre-plugin Windows executable, if present
       runtime/
         ffmpeg_MIM[.exe]
         ffmpeg.real[.exe]

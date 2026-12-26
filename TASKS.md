@@ -1,5 +1,38 @@
 # OpenSageTV Vibe FFmpeg Plugin tasks
 
+- [ ] **FFMPEG-BACKUP-001 - Versioned stock transcoder backups and lifecycle.**
+  Preserve a Windows stock `SageTVTranscoder.exe` beside the active bridge as
+  `SageTVTranscoder.original.exe` and `SageTVTranscoder.<VERSION>.exe` before
+  replacement; retain older versions when SageTV updates its executable and
+  restore the latest original on plugin disable/uninstall. On Linux, never
+  replace stock `ffmpeg`; save `ffmpeg.original` and `ffmpeg.<VERSION>` and
+  use the saved executable if the active stock file disappears. Exact-byte
+  verification, same-version collision protection, synthetic Windows/Linux
+  lifecycle tests, real native bridge tests and stock-JAR compilation pass in
+  the isolated branch. Stock-manager updates pass on Linux `.232` and native
+  Windows `.185`, with protected files unchanged. The Linux backup now uses
+  the actual stock `FFmpeg version git-2e5a8927,` identifier. Main-plugin
+  removal was safely blocked by installed STVI dependents on both servers;
+  at the user's request the disabled STVI add-ons were subsequently removed
+  through the stock manager and verified absent after Windows' required
+  restart. The Web Client dependents were then removed as authorized, and
+  real main-plugin uninstall/reinstall passed on both stock test servers.
+  Linux `.232` ran its saved stock `ffmpeg` and verified all 20 protected files;
+  both FFmpeg plugins are installed/enabled again and Web Client 3.4.7 is
+  restored. A second 2026-12-25 full stock cycle also passed disable/enable,
+  dependent removal, uninstall/restart, reinstall and dependent restoration on
+  both. Exact jobs: workspace result `STOCK_LIFECYCLE_20261225.md`. `.185` had
+  already lost its original transcoder before this fix;
+  it could not restore missing bytes on uninstall. A subsequent official
+  SageTV 9.2.17 Setup repair restored the genuine stock executable on `.185`;
+  the stock plugin-manager disable and uninstall returned its exact SHA-256,
+  while enabling/reinstalling returned the Vibe launcher. After Setup replaced
+  the active launcher a second time, enabled-plugin startup repaired it while
+  preserving the stock original and `Sage.jar`. Evidence:
+  `workspace/opensagetv-vibe-FFmpeg-Plugin/output/results/FFMPEG-BACKUP-001/STOCK_REINSTALL_20261225.md`.
+  Remaining: release packaging/catalog publication. Do not claim recovery of
+  an original already overwritten by older plugin versions without Setup.
+
 STOCK-020 dependency update, 2026-12-17: the optional settings test plus
 MIM0.4.47/private manager `.185` now qualify generic per-selected-device
 RX5500 VA-API in-place control. The installed test measured

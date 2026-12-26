@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = (ROOT / "../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp").resolve()
-BRIDGE = DATA.parent / "output/dist/dev/SageTVTranscoder.exe"
+BRIDGE = Path(os.environ["SAGETV_WINDOWS_BRIDGE_TEST_EXE"]) if os.environ.get("SAGETV_WINDOWS_BRIDGE_TEST_EXE") else DATA.parent / "output/dist/dev/SageTVTranscoder.exe"
 
 
 def run(path, env):
@@ -35,7 +35,7 @@ def main():
         launcher.mkdir(parents=True)
         root = home / "SageTVTranscoder.exe"
         canonical = launcher / "SageTVTranscoder.exe"
-        original = launcher / "SageTVTranscoder.original.exe"
+        original = home / "SageTVTranscoder.original.exe"
         shutil.copy2(BRIDGE, root)
         shutil.copy2(BRIDGE, canonical)
         shutil.copy2(system / "whoami.exe", original)
