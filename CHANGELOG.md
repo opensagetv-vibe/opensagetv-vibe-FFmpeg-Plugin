@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased - versioned stock transcoder preservation
+## 0.1.45 beta - versioned stock transcoder preservation
 
 - Windows keeps `SageTVTranscoder.original.exe` and immutable
   `SageTVTranscoder.<VERSION>.exe` backups beside the active bridge, rotates
@@ -10,7 +10,14 @@
 - Linux leaves stock `ffmpeg` untouched while keeping `ffmpeg.original` and
   `ffmpeg.<VERSION>` snapshots. Its bridges can use the preserved copy if the
   active stock file is absent.
-- Installed-plugin Windows/Linux qualification and release are pending.
+- Stock-plugin-manager lifecycle tests passed on Windows `.185` and Linux
+  `.232`: install, disable/enable, uninstall, and reinstall. On a fresh stock
+  Windows installation, the exact original executable was restored on disable
+  and uninstall. After SageTV Setup replaced the active launcher, the enabled
+  plugin restored its bridge on the next SageTV startup. Stock `Sage.jar`
+  remained unchanged. A prior installation that already lost the stock
+  executable still requires the matching SageTV Setup repair or a verified
+  backup; this plugin cannot recreate missing stock bytes.
 
 ## 0.1.44 beta - Windows disabled-MIM fallback (issue #1)
 
